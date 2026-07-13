@@ -16,6 +16,16 @@ export function phoneHref(phone: string) {
   return phone.trim().startsWith('+') ? `+${digits}` : digits;
 }
 
+// E.164 formatting for Google Ads Enhanced Conversions (gtag 'user_data').
+// Assumes Egyptian local numbers (leading 0, e.g. "01276637774") when no
+// country code is present; leaves already-international numbers untouched.
+export function toE164(phone: string, defaultCountryCode = '20') {
+  const digits = phone.replace(/\D/g, '');
+  if (phone.trim().startsWith('+')) return `+${digits}`;
+  const withoutLeadingZero = digits.replace(/^0+/, '');
+  return `+${defaultCountryCode}${withoutLeadingZero}`;
+}
+
 export function clinicDisplayName(locale: string) {
   return locale === 'ar' ? CLINIC_INFO.nameAr : CLINIC_INFO.name;
 }

@@ -8,7 +8,7 @@ import { Card, CardBody, CardHeader } from '@/components/common/Card';
 import { GoogleReviewButton } from '@/components/common/GoogleReviewButton';
 import { Input, Select, Textarea } from '@/components/common/Input';
 import { APPOINTMENT_TIME_SLOTS, CLINIC_BRANCHES } from '@/constants';
-import { appointmentEmailFallbackHref, branchAppointmentName, whatsAppHref } from '@/lib/clinic';
+import { appointmentEmailFallbackHref, branchAppointmentName, toE164, whatsAppHref } from '@/lib/clinic';
 import { getLocalizedServices } from '@/utils/localized-content';
 
 interface AppointmentsClientProps {
@@ -88,6 +88,9 @@ export default function AppointmentsClient({ locale, initialServiceId }: Appoint
       const appointmentMessage = buildAppointmentMessage(data, branchName, serviceName, locale);
       const appointmentUrl = buildAppointmentUrl(appointmentMessage);
       if (typeof window.gtag === 'function') {
+        window.gtag('set', 'user_data', {
+          phone_number: toE164(data.phone),
+        });
         window.gtag('event', 'appointment_booked', {
           event_category: 'booking',
           event_label: 'appointment_form',
