@@ -7,6 +7,10 @@ export const DEDICATED_SERVICE_SLUGS = [
   'retina',
   'dry-eye',
   'online-eye-tests',
+  'smile',
+  'keratoconus-corneal-surgery',
+  'vitrectomy',
+  'oculoplastics',
 ] as const;
 
 type DedicatedServiceSlug = (typeof DEDICATED_SERVICE_SLUGS)[number];

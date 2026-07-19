@@ -1,0 +1,327 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { Card, CardBody } from '@/components/common/Card';
+import { MobileBottomActionBar } from '@/components/common/MobileBottomActionBar';
+import { ServiceIcon } from '@/components/common/ServiceIcon';
+import { CLINIC_BRANCHES } from '@/constants';
+import { branchAreaName } from '@/lib/clinic';
+import { getSiteUrl } from '@/lib/site-url';
+import {
+  absoluteUrl,
+  canonicalUrl,
+  createRouteMetadata,
+  normalizeLocale,
+  serializeStructuredData,
+} from '@/lib/seo';
+import { getLocalizedDoctors } from '@/utils/localized-content';
+
+type PageProps = {
+  params: Promise<{ lang: string }>;
+};
+
+const path = '/services/oculoplastics';
+const serviceId = 'service-13';
+
+const seoText = {
+  title: {
+    en: 'Oculoplastic Surgery in Alexandria',
+    ar: 'جراحات تجميل العيون في الإسكندرية',
+  },
+  description: {
+    en: 'Oculoplastic surgery consultation for eyelid and orbital conditions at Abdalla Eye Clinic in Alexandria, Egypt.',
+    ar: 'استشارة جراحات تجميل العيون لمشكلات الجفون ومحجر العين في عيادة عبد الله للعيون في الإسكندرية.',
+  },
+} as const;
+
+const pageCopy = {
+  en: {
+    eyebrow: 'Eyelid & Orbital Surgery',
+    title: 'Oculoplastic surgery consultation',
+    intro:
+      'Oculoplastic surgery addresses conditions affecting the eyelids and the area surrounding the eyes. At Abdalla Eye Clinic in Alexandria, a consultation reviews your condition and discusses whether surgical or non-surgical treatment is appropriate.',
+    overviewTitle: 'What the Consultation Covers',
+    overview:
+      'An oculoplastic consultation includes an evaluation of the eyelids and surrounding eye area, a review of your symptoms and medical history, and a discussion of treatment options.',
+    candidatesTitle: 'Who This Consultation Is For',
+    candidates: [
+      'Patients with eyelid conditions affecting vision or comfort',
+      'Patients considering eyelid or orbital surgical evaluation',
+      'Patients referred for an oculoplastic opinion by another doctor',
+      'International patients seeking an oculoplastic consultation while traveling to Alexandria',
+    ],
+    treatmentTitle: 'What May Be Discussed',
+    treatmentItems: [
+      'Eyelid and orbital evaluation',
+      'Oculoplastic surgical consultation',
+      'Discussion of surgical and non-surgical options',
+      'Pre-operative assessment when surgery is indicated',
+    ],
+    internationalTitle: 'Planning a Visit From Outside Egypt',
+    internationalText:
+      'If you are traveling to Alexandria for an oculoplastic consultation, WhatsApp the clinic to coordinate your visit and ask any questions before you book.',
+    doctorTitle: 'Ophthalmologists at Abdalla Eye Clinic',
+    linksTitle: 'Plan Your Visit',
+    appointment: 'Book a Consultation',
+    doctors: 'Meet Our Doctors',
+    contact: 'Contact the Clinic',
+    whatsapp: 'WhatsApp the Clinic',
+    branches: 'Alexandria Branches',
+    branchLinkPrefix: 'Visit',
+    ctaTitle: 'Need an oculoplastic surgery consultation?',
+    ctaText: 'Book a consultation at Abdalla Eye Clinic in Alexandria to discuss your eyelid or orbital condition.',
+  },
+  ar: {
+    eyebrow: 'جراحات الجفون ومحجر العين',
+    title: 'استشارة جراحات تجميل العيون',
+    intro:
+      'تعالج جراحات تجميل العيون مشكلات الجفون والمنطقة المحيطة بالعين. في عيادة عبد الله للعيون بالإسكندرية، تراجع الاستشارة حالتك وتناقش ما إذا كان العلاج الجراحي أو غير الجراحي هو الأنسب.',
+    overviewTitle: 'ماذا تشمل الاستشارة',
+    overview:
+      'تشمل استشارة جراحات تجميل العيون تقييم الجفون والمنطقة المحيطة بالعين، ومراجعة الأعراض والتاريخ الطبي، ومناقشة خيارات العلاج.',
+    candidatesTitle: 'لمن هذه الاستشارة',
+    candidates: [
+      'من يعاني مشكلات في الجفن تؤثر على النظر أو الراحة',
+      'من يفكر في تقييم جراحي للجفون أو محجر العين',
+      'من تمت إحالته لاستشارة تجميل عيون من طبيب آخر',
+      'المرضى القادمون من خارج مصر لاستشارة جراحات تجميل العيون أثناء زيارة الإسكندرية',
+    ],
+    treatmentTitle: 'ما قد تتم مناقشته',
+    treatmentItems: [
+      'تقييم الجفون ومحجر العين',
+      'استشارة جراحات تجميل العيون',
+      'مناقشة الخيارات الجراحية وغير الجراحية',
+      'التقييم قبل الجراحة عند الحاجة',
+    ],
+    internationalTitle: 'التخطيط لزيارة من خارج مصر',
+    internationalText: 'إذا كنت تخطط للسفر إلى الإسكندرية لاستشارة جراحات تجميل العيون، تواصل مع العيادة عبر واتساب لتنسيق الزيارة والإجابة عن أي أسئلة قبل الحجز.',
+    doctorTitle: 'أطباء العيون في عيادة عبد الله للعيون',
+    linksTitle: 'خطط لزيارتك',
+    appointment: 'احجز استشارة',
+    doctors: 'تعرف على الأطباء',
+    contact: 'تواصل مع العيادة',
+    whatsapp: 'تواصل عبر واتساب',
+    branches: 'فروع الإسكندرية',
+    branchLinkPrefix: 'زيارة فرع',
+    ctaTitle: 'تحتاج استشارة جراحات تجميل العيون؟',
+    ctaText: 'احجز استشارة في عيادة عبد الله للعيون بالإسكندرية لمناقشة حالة الجفن أو محجر العين.',
+  },
+} as const;
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { lang } = await params;
+
+  return createRouteMetadata({
+    lang,
+    path,
+    title: seoText.title,
+    description: seoText.description,
+  });
+}
+
+function buildOculoplasticsProcedureSchema(lang: string, siteUrl: string) {
+  const locale = normalizeLocale(lang);
+  const isArabic = locale === 'ar';
+  const title = isArabic ? seoText.title.ar : seoText.title.en;
+  const description = isArabic ? seoText.description.ar : seoText.description.en;
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'MedicalProcedure',
+    '@id': `${absoluteUrl(siteUrl, canonicalUrl(locale, path))}#procedure`,
+    name: title,
+    alternateName: isArabic ? seoText.title.en : seoText.title.ar,
+    description,
+    url: absoluteUrl(siteUrl, canonicalUrl(locale, path)),
+    inLanguage: locale,
+    medicalSpecialty: 'Ophthalmology',
+    procedureType: 'Oculoplastic surgery consultation',
+    bodyLocation: isArabic ? 'الجفون ومحجر العين' : 'Eyelids and orbit',
+    provider: {
+      '@id': `${siteUrl}/#clinic`,
+    },
+  };
+}
+
+export default async function OculoplasticsPage({ params }: PageProps) {
+  const { lang } = await params;
+  const locale = normalizeLocale(lang);
+  const isArabic = locale === 'ar';
+  const copy = pageCopy[locale];
+  const siteUrl = getSiteUrl();
+  const doctors = getLocalizedDoctors(locale);
+  const procedureSchema = buildOculoplasticsProcedureSchema(locale, siteUrl);
+
+  return (
+    <>
+      <div className="bg-gray-50 py-12 transition-colors duration-200 dark:bg-gray-900 md:py-20">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeStructuredData(procedureSchema) }}
+        />
+
+        <div className="mx-auto max-w-7xl px-4">
+          <section className={`grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start ${isArabic ? 'text-right' : 'text-left'}`}>
+            <div>
+              <span className="eyebrow mb-5">{copy.eyebrow}</span>
+              <h1 className="max-w-4xl text-4xl font-black leading-tight text-gray-950 dark:text-white md:text-6xl">
+                {copy.title}
+              </h1>
+              <p className="mt-5 max-w-3xl text-lg leading-8 text-gray-700 dark:text-gray-300">
+                {copy.intro}
+              </p>
+              <div className={`mt-7 flex flex-col gap-3 sm:flex-row ${isArabic ? 'sm:justify-end' : ''}`}>
+                <Link
+                  href={`/${locale}/appointments?serviceId=${serviceId}`}
+                  className="inline-flex min-h-12 items-center justify-center rounded-lg bg-cyan-700 px-5 py-3 font-bold text-white shadow-sm transition-colors hover:bg-cyan-800"
+                >
+                  {copy.appointment}
+                </Link>
+                <Link
+                  href={`/${locale}/doctors`}
+                  className="inline-flex min-h-12 items-center justify-center rounded-lg border border-cyan-200 bg-white px-5 py-3 font-bold text-cyan-900 shadow-sm transition-colors hover:bg-cyan-50 dark:border-cyan-800 dark:bg-cyan-950/50 dark:text-cyan-50 dark:hover:bg-cyan-900"
+                >
+                  {copy.doctors}
+                </Link>
+              </div>
+            </div>
+
+            <Card variant="elevated" className="lg:sticky lg:top-28">
+              <CardBody>
+                <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-lg bg-cyan-50 text-cyan-800 shadow-inner dark:bg-cyan-950/60 dark:text-cyan-200">
+                  <ServiceIcon name="eye-exam" className="h-7 w-7" />
+                </div>
+                <h2 className="text-2xl font-bold text-gray-950 dark:text-white">{copy.linksTitle}</h2>
+                <div className="mt-5 space-y-3">
+                  <Link className="block font-bold text-cyan-700 hover:text-cyan-900 dark:text-cyan-300" href={`/${locale}/doctors`}>
+                    {copy.doctors}
+                  </Link>
+                  <Link className="block font-bold text-cyan-700 hover:text-cyan-900 dark:text-cyan-300" href={`/${locale}/contact`}>
+                    {copy.contact}
+                  </Link>
+                  <Link className="block font-bold text-cyan-700 hover:text-cyan-900 dark:text-cyan-300" href={`/${locale}/appointments?serviceId=${serviceId}`}>
+                    {copy.appointment}
+                  </Link>
+                </div>
+              </CardBody>
+            </Card>
+          </section>
+
+          <section className="mt-12 grid gap-6 lg:grid-cols-[1fr_1fr]">
+            <Card>
+              <CardBody className={isArabic ? 'text-right' : 'text-left'}>
+                <h2 className="text-3xl font-bold text-gray-950 dark:text-white">{copy.overviewTitle}</h2>
+                <p className="mt-4 leading-7 text-gray-700 dark:text-gray-300">{copy.overview}</p>
+              </CardBody>
+            </Card>
+
+            <Card variant="outlined">
+              <CardBody className={isArabic ? 'text-right' : 'text-left'}>
+                <h2 className="text-3xl font-bold text-gray-950 dark:text-white">{copy.candidatesTitle}</h2>
+                <ul className="mt-5 space-y-3">
+                  {copy.candidates.map((item) => (
+                    <li key={item} className="flex gap-3 leading-7 text-gray-700 dark:text-gray-300">
+                      <span className="mt-1 text-cyan-700 dark:text-cyan-300">✓</span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </CardBody>
+            </Card>
+          </section>
+
+          <section className="mt-12">
+            <Card>
+              <CardBody className={isArabic ? 'text-right' : 'text-left'}>
+                <h2 className="text-3xl font-bold text-gray-950 dark:text-white">{copy.treatmentTitle}</h2>
+                <ul className="mt-5 grid gap-3 md:grid-cols-2">
+                  {copy.treatmentItems.map((item) => (
+                    <li key={item} className="flex gap-3 leading-7 text-gray-700 dark:text-gray-300">
+                      <span className="mt-1 text-cyan-700 dark:text-cyan-300">✓</span>
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </CardBody>
+            </Card>
+          </section>
+
+          <section className="mt-12 rounded-lg border border-cyan-100 bg-cyan-50/60 p-6 shadow-sm dark:border-cyan-900/60 dark:bg-cyan-950/20 md:p-8">
+            <h2 className={`text-2xl font-bold text-gray-950 dark:text-white ${isArabic ? 'text-right' : 'text-left'}`}>
+              {copy.internationalTitle}
+            </h2>
+            <p className={`mt-3 leading-7 text-gray-700 dark:text-gray-300 ${isArabic ? 'text-right' : 'text-left'}`}>
+              {copy.internationalText}
+            </p>
+            <div className={`mt-5 flex ${isArabic ? 'justify-end' : ''}`}>
+              <Link
+                href={`/${locale}/contact`}
+                className="inline-flex min-h-12 items-center justify-center rounded-lg bg-cyan-700 px-5 py-3 font-bold text-white shadow-sm transition-colors hover:bg-cyan-800"
+              >
+                {copy.whatsapp}
+              </Link>
+            </div>
+          </section>
+
+          <section className="mt-12">
+            <h2 className={`text-3xl font-bold text-gray-950 dark:text-white ${isArabic ? 'text-right' : 'text-left'}`}>
+              {copy.doctorTitle}
+            </h2>
+            <div className="mt-6 grid gap-4 md:grid-cols-2">
+              {doctors.map((doctor) => (
+                <Card key={doctor.id}>
+                  <CardBody className={isArabic ? 'text-right' : 'text-left'}>
+                    <p className="font-black text-gray-950 dark:text-white">{doctor.name}</p>
+                    <p className="text-sm font-semibold text-cyan-800 dark:text-cyan-200">{doctor.specialty}</p>
+                    <p className="mt-3 text-sm leading-6 text-gray-600 dark:text-gray-300">{doctor.bio}</p>
+                  </CardBody>
+                </Card>
+              ))}
+            </div>
+          </section>
+
+          <section className="mt-12">
+            <h2 className={`text-3xl font-bold text-gray-950 dark:text-white ${isArabic ? 'text-right' : 'text-left'}`}>
+              {copy.branches}
+            </h2>
+            <div className="mt-6 grid gap-4 md:grid-cols-2">
+              {CLINIC_BRANCHES.map((branch) => (
+                <Link
+                  key={branch.slug}
+                  href={`/${locale}/branches/${branch.slug}`}
+                  className={`rounded-lg border border-cyan-100 bg-white p-5 shadow-sm transition-colors hover:border-cyan-300 hover:bg-cyan-50 dark:border-cyan-900/70 dark:bg-gray-950 dark:hover:bg-cyan-950/40 ${isArabic ? 'text-right' : 'text-left'}`}
+                >
+                  <p className="font-black text-gray-950 dark:text-white">
+                    {copy.branchLinkPrefix} {branchAreaName(branch, locale)}
+                  </p>
+                  <p className="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-300">
+                    {isArabic ? branch.addressAr : branch.address}
+                  </p>
+                </Link>
+              ))}
+            </div>
+          </section>
+
+          <section className={`mt-12 rounded-lg bg-cyan-700 p-6 text-white shadow-elegant md:p-8 ${isArabic ? 'text-right' : 'text-left'}`}>
+            <h2 className="text-3xl font-black">{copy.ctaTitle}</h2>
+            <p className="mt-3 max-w-3xl leading-7 text-cyan-50">{copy.ctaText}</p>
+            <div className={`mt-6 flex flex-col gap-3 sm:flex-row ${isArabic ? 'sm:justify-end' : ''}`}>
+              <Link
+                href={`/${locale}/appointments?serviceId=${serviceId}`}
+                className="inline-flex min-h-12 items-center justify-center rounded-lg bg-white px-5 py-3 font-bold text-cyan-950 shadow-sm transition-colors hover:bg-cyan-50"
+              >
+                {copy.appointment}
+              </Link>
+              <Link
+                href={`/${locale}/contact`}
+                className="inline-flex min-h-12 items-center justify-center rounded-lg border border-white/40 px-5 py-3 font-bold text-white transition-colors hover:bg-white/10"
+              >
+                {copy.contact}
+              </Link>
+            </div>
+          </section>
+        </div>
+      </div>
+      <MobileBottomActionBar locale={locale} />
+    </>
+  );
+}
