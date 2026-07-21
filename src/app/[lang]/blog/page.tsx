@@ -3,6 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { MobileBottomActionBar } from '@/components/common/MobileBottomActionBar';
 import { getBlogPosts } from '@/lib/blog';
+import { getMdBlogPosts } from '@/lib/md-blog';
 import { getSiteUrl } from '@/lib/site-url';
 import {
   absoluteUrl,
@@ -52,8 +53,19 @@ export default async function BlogIndexPage({ params }: BlogIndexPageProps) {
   const { lang } = (await params) as { lang: string };
   const locale = normalizeLocale(lang);
   const siteUrl = getSiteUrl();
-  const posts = await getBlogPosts();
-  const localizedPosts = posts.map((post) => localizeBlogMetadata(post, locale));
+
+  // Existing MDX posts (with Arabic metadata applied via localizeBlogMetadata)
+  const mdxPosts = await getBlogPosts();
+  const localizedMdxPosts = mdxPosts.map((post) => localizeBlogMetadata(post, locale));
+
+  // New MD posts — already locale-specific from content/blog/{locale}/
+  const mdPosts = await getMdBlogPosts(locale);
+
+  // Merge and sort newest-first
+  const localizedPosts = [...localizedMdxPosts, ...mdPosts].sort((a, b) =>
+    b.date.localeCompare(a.date)
+  );
+
   const [featuredPost, ...secondaryPosts] = localizedPosts;
   const isArabic = locale === 'ar';
   const textAlign = isArabic ? 'text-right' : 'text-left';

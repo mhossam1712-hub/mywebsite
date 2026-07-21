@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { getBlogPosts } from '@/lib/blog';
+import { getMdBlogPosts } from '@/lib/md-blog';
 
 const siteUrl = 'https://abdallaeyeclinic.com';
 const locales = ['en', 'ar'] as const;
@@ -87,16 +88,31 @@ function localizedEntries(page: SitemapPage): MetadataRoute.Sitemap {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const blogPosts = await getBlogPosts();
-  const blogPostPages: SitemapPage[] = blogPosts.map((post) => ({
+  // Existing MDX blog posts
+  const mdxPosts = await getBlogPosts();
+  const mdxBlogPages: SitemapPage[] = mdxPosts.map((post) => ({
     path: `/blog/${post.slug}`,
     changeFrequency: blogPostChangeFrequency,
     priority: blogPostPriority,
     lastModified: new Date(post.date),
   }));
 
+  // AI-generated MD blog posts (published only — draft:false)
+  const mdPosts = await getMdBlogPosts('en');
+  const mdBlogPages: SitemapPage[] = mdPosts.map((post) => ({
+    path: `/blog/${post.slug}`,
+    changeFrequency: blogPostChangeFrequency,
+    priority: blogPostPriority,
+    lastModified: new Date(post.date),
+  }));
+
+  // Deduplicate in case a slug appears in both (MDX takes precedence)
+  const mdxSlugs = new Set(mdxBlogPages.map((p) => p.path));
+  const uniqueMdPages = mdBlogPages.filter((p) => !mdxSlugs.has(p.path));
+
   return [
     ...mainPages.flatMap(localizedEntries),
-    ...blogPostPages.flatMap(localizedEntries),
+    ...mdxBlogPages.flatMap(localizedEntries),
+    ...uniqueMdPages.flatMap(localizedEntries),
   ];
 }
