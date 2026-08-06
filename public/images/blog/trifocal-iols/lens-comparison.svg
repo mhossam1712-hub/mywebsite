@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 300" font-family="system-ui, -apple-system, sans-serif">
+  <defs>
+    <linearGradient id="mono" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#e2e8f0"/>
+      <stop offset="100%" style="stop-color:#cbd5e1"/>
+    </linearGradient>
+    <linearGradient id="bi" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#bfdbfe"/>
+      <stop offset="100%" style="stop-color:#93c5fd"/>
+    </linearGradient>
+    <linearGradient id="tri" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#a5f3fc"/>
+      <stop offset="100%" style="stop-color:#67e8f9"/>
+    </linearGradient>
+  </defs>
+  <rect width="780" height="300" fill="#f8fafb" rx="12"/>
+  <text x="390" y="30" text-anchor="middle" font-size="14" font-weight="700" fill="#164e63" letter-spacing="0.5">IOL TYPES COMPARED: WHAT EACH LENS COVERS</text>
+  <rect x="40" y="50" width="200" height="220" rx="10" fill="white" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="40" y="50" width="200" height="46" rx="10" fill="url(#mono)"/>
+  <rect x="40" y="82" width="200" height="14" fill="url(#mono)"/>
+  <text x="140" y="79" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">MONOFOCAL</text>
+  <text x="70" y="122" font-size="12" fill="#334155">Distance (&gt;1 m)</text>
+  <circle cx="210" cy="118" r="10" fill="#22c55e"/>
+  <text x="210" y="122" text-anchor="middle" font-size="13" font-weight="700" fill="white">✓</text>
+  <rect x="40" y="132" width="200" height="36" fill="#f8fafc"/>
+  <text x="70" y="154" font-size="12" fill="#334155">Intermediate (60–80 cm)</text>
+  <circle cx="210" cy="150" r="10" fill="#ef4444"/>
+  <text x="210" y="154" text-anchor="middle" font-size="13" font-weight="700" fill="white">✗</text>
+  <text x="70" y="186" font-size="12" fill="#334155">Near (~40 cm)</text>
+  <circle cx="210" cy="182" r="10" fill="#ef4444"/>
+  <text x="210" y="186" text-anchor="middle" font-size="13" font-weight="700" fill="white">✗</text>
+  <rect x="40" y="200" width="200" height="36" fill="#f8fafc"/>
+  <text x="70" y="218" font-size="11" fill="#334155">Glasses still needed?</text>
+  <text x="210" y="221" text-anchor="middle" font-size="11" font-weight="700" fill="#dc2626">Yes (near+mid)</text>
+  <text x="70" y="253" font-size="11" fill="#64748b">Best for:</text>
+  <text x="70" y="268" font-size="11" fill="#64748b">Budget-conscious or</text>
+  <text x="70" y="281" font-size="11" fill="#64748b">retinal disease patients</text>
+  <rect x="290" y="50" width="200" height="220" rx="10" fill="white" stroke="#93c5fd" stroke-width="1.5"/>
+  <rect x="290" y="50" width="200" height="46" rx="10" fill="url(#bi)"/>
+  <rect x="290" y="82" width="200" height="14" fill="url(#bi)"/>
+  <text x="390" y="79" text-anchor="middle" font-size="13" font-weight="700" fill="#1e40af">BIFOCAL</text>
+  <text x="320" y="122" font-size="12" fill="#334155">Distance (&gt;1 m)</text>
+  <circle cx="460" cy="118" r="10" fill="#22c55e"/>
+  <text x="460" y="122" text-anchor="middle" font-size="13" font-weight="700" fill="white">✓</text>
+  <rect x="290" y="132" width="200" height="36" fill="#f8fafc"/>
+  <text x="320" y="154" font-size="12" fill="#334155">Intermediate (60–80 cm)</text>
+  <circle cx="460" cy="150" r="10" fill="#f59e0b"/>
+  <text x="460" y="154" text-anchor="middle" font-size="12" font-weight="700" fill="white">~</text>
+  <text x="320" y="186" font-size="12" fill="#334155">Near (~40 cm)</text>
+  <circle cx="460" cy="182" r="10" fill="#22c55e"/>
+  <text x="460" y="186" text-anchor="middle" font-size="13" font-weight="700" fill="white">✓</text>
+  <rect x="290" y="200" width="200" height="36" fill="#f8fafc"/>
+  <text x="320" y="218" font-size="11" fill="#334155">Glasses still needed?</text>
+  <text x="460" y="221" text-anchor="middle" font-size="11" font-weight="700" fill="#d97706">Sometimes (mid)</text>
+  <text x="320" y="253" font-size="11" fill="#64748b">Best for:</text>
+  <text x="320" y="268" font-size="11" fill="#64748b">Patients who rarely</text>
+  <text x="320" y="281" font-size="11" fill="#64748b">use intermediate range</text>
+  <rect x="540" y="50" width="200" height="220" rx="10" fill="white" stroke="#0e7490" stroke-width="2"/>
+  <rect x="585" y="38" width="110" height="20" rx="10" fill="#0e7490"/>
+  <text x="640" y="51" text-anchor="middle" font-size="10" font-weight="700" fill="white">RECOMMENDED</text>
+  <rect x="540" y="50" width="200" height="46" rx="10" fill="url(#tri)"/>
+  <rect x="540" y="82" width="200" height="14" fill="url(#tri)"/>
+  <text x="640" y="79" text-anchor="middle" font-size="13" font-weight="700" fill="#164e63">TRIFOCAL</text>
+  <text x="570" y="122" font-size="12" fill="#334155">Distance (&gt;1 m)</text>
+  <circle cx="710" cy="118" r="10" fill="#22c55e"/>
+  <text x="710" y="122" text-anchor="middle" font-size="13" font-weight="700" fill="white">✓</text>
+  <rect x="540" y="132" width="200" height="36" fill="#f0fdfa"/>
+  <text x="570" y="154" font-size="12" fill="#334155">Intermediate (60–80 cm)</text>
+  <circle cx="710" cy="150" r="10" fill="#22c55e"/>
+  <text x="710" y="154" text-anchor="middle" font-size="13" font-weight="700" fill="white">✓</text>
+  <text x="570" y="186" font-size="12" fill="#334155">Near (~40 cm)</text>
+  <circle cx="710" cy="182" r="10" fill="#22c55e"/>
+  <text x="710" y="186" text-anchor="middle" font-size="13" font-weight="700" fill="white">✓</text>
+  <rect x="540" y="200" width="200" height="36" fill="#f0fdfa"/>
+  <text x="570" y="218" font-size="11" fill="#334155">Glasses still needed?</text>
+  <text x="710" y="221" text-anchor="middle" font-size="11" font-weight="700" fill="#15803d">Rarely</text>
+  <text x="570" y="253" font-size="11" fill="#64748b">Best for:</text>
+  <text x="570" y="268" font-size="11" fill="#64748b">Active patients wanting</text>
+  <text x="570" y="281" font-size="11" fill="#64748b">full glasses independence</text>
+</svg>

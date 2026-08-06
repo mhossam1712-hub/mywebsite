@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 260" font-family="system-ui, -apple-system, sans-serif">
+  <defs>
+    <linearGradient id="trackGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#fca5a5"/>
+      <stop offset="40%" style="stop-color:#fde68a"/>
+      <stop offset="100%" style="stop-color:#6ee7b7"/>
+    </linearGradient>
+  </defs>
+  <rect width="780" height="260" fill="#f8fafb" rx="12"/>
+  <text x="390" y="30" text-anchor="middle" font-size="14" font-weight="700" fill="#164e63" letter-spacing="0.5">NEUROADAPTATION RECOVERY TIMELINE</text>
+  <rect x="60" y="90" width="660" height="12" rx="6" fill="url(#trackGrad)"/>
+  <circle cx="100" cy="96" r="14" fill="#ef4444" stroke="white" stroke-width="2.5"/>
+  <text x="100" y="100" text-anchor="middle" font-size="9" font-weight="700" fill="white">D1</text>
+  <line x1="100" y1="110" x2="100" y2="128" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="3,2"/>
+  <rect x="38" y="128" width="124" height="56" rx="7" fill="#fff1f2" stroke="#fca5a5" stroke-width="1.5"/>
+  <text x="100" y="146" text-anchor="middle" font-size="11" font-weight="700" fill="#be123c">Day 1–2</text>
+  <text x="100" y="161" text-anchor="middle" font-size="10" fill="#9f1239">Vision improving</text>
+  <text x="100" y="175" text-anchor="middle" font-size="10" fill="#9f1239">Halos noticeable</text>
+  <circle cx="230" cy="96" r="14" fill="#f97316" stroke="white" stroke-width="2.5"/>
+  <text x="230" y="100" text-anchor="middle" font-size="9" font-weight="700" fill="white">W1</text>
+  <line x1="230" y1="78" x2="230" y2="60" stroke="#f97316" stroke-width="1.5" stroke-dasharray="3,2"/>
+  <rect x="166" y="30" width="128" height="56" rx="7" fill="#fff7ed" stroke="#fed7aa" stroke-width="1.5"/>
+  <text x="230" y="48" text-anchor="middle" font-size="11" font-weight="700" fill="#c2410c">Week 1</text>
+  <text x="230" y="63" text-anchor="middle" font-size="10" fill="#9a3412">Avoid water &amp; dust</text>
+  <text x="230" y="77" text-anchor="middle" font-size="10" fill="#9a3412">Use drops as prescribed</text>
+  <circle cx="390" cy="96" r="14" fill="#eab308" stroke="white" stroke-width="2.5"/>
+  <text x="390" y="100" text-anchor="middle" font-size="9" font-weight="700" fill="white">W4</text>
+  <line x1="390" y1="110" x2="390" y2="128" stroke="#eab308" stroke-width="1.5" stroke-dasharray="3,2"/>
+  <rect x="326" y="128" width="128" height="56" rx="7" fill="#fefce8" stroke="#fde047" stroke-width="1.5"/>
+  <text x="390" y="146" text-anchor="middle" font-size="11" font-weight="700" fill="#854d0e">Week 2–4</text>
+  <text x="390" y="161" text-anchor="middle" font-size="10" fill="#713f12">Glare &amp; halos fading</text>
+  <text x="390" y="175" text-anchor="middle" font-size="10" fill="#713f12">Near &amp; mid improving</text>
+  <circle cx="560" cy="96" r="14" fill="#22c55e" stroke="white" stroke-width="2.5"/>
+  <text x="560" y="100" text-anchor="middle" font-size="9" font-weight="700" fill="white">W8</text>
+  <line x1="560" y1="78" x2="560" y2="60" stroke="#22c55e" stroke-width="1.5" stroke-dasharray="3,2"/>
+  <rect x="494" y="30" width="132" height="56" rx="7" fill="#f0fdf4" stroke="#86efac" stroke-width="1.5"/>
+  <text x="560" y="48" text-anchor="middle" font-size="11" font-weight="700" fill="#15803d">Week 6–8</text>
+  <text x="560" y="63" text-anchor="middle" font-size="10" fill="#166534">Brain fully adapting</text>
+  <text x="560" y="77" text-anchor="middle" font-size="10" fill="#166534">Night driving improves</text>
+  <circle cx="700" cy="96" r="14" fill="#0e7490" stroke="white" stroke-width="2.5"/>
+  <text x="700" y="100" text-anchor="middle" font-size="9" font-weight="700" fill="white">3M</text>
+  <line x1="700" y1="110" x2="700" y2="128" stroke="#0e7490" stroke-width="1.5" stroke-dasharray="3,2"/>
+  <rect x="634" y="128" width="132" height="56" rx="7" fill="#ecfeff" stroke="#a5f3fc" stroke-width="1.5"/>
+  <text x="700" y="146" text-anchor="middle" font-size="11" font-weight="700" fill="#164e63">3 Months</text>
+  <text x="700" y="161" text-anchor="middle" font-size="10" fill="#0e7490">Full neuroadaptation</text>
+  <text x="700" y="175" text-anchor="middle" font-size="10" fill="#0e7490">Optimal vision achieved</text>
+  <text x="390" y="218" text-anchor="middle" font-size="10" fill="#94a3b8">Timeline is approximate — individual recovery varies. Attend all follow-up appointments.</text>
+  <text x="390" y="234" text-anchor="middle" font-size="10" fill="#94a3b8">Report sudden pain, vision loss, or increasing redness to your surgeon immediately.</text>
+</svg>

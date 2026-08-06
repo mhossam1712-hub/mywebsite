@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 320" font-family="system-ui, -apple-system, sans-serif">
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#0e7490"/>
+    </marker>
+    <linearGradient id="lensGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#cffafe;stop-opacity:0.6"/>
+      <stop offset="50%" style="stop-color:#a5f3fc;stop-opacity:0.9"/>
+      <stop offset="100%" style="stop-color:#cffafe;stop-opacity:0.6"/>
+    </linearGradient>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="1.5" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="780" height="320" fill="#f8fafb" rx="12"/>
+  <text x="390" y="30" text-anchor="middle" font-size="14" font-weight="700" fill="#164e63" letter-spacing="0.5">HOW A TRIFOCAL IOL CREATES THREE FOCAL POINTS</text>
+  <line x1="30" y1="80" x2="220" y2="130" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4,3"/>
+  <line x1="30" y1="100" x2="220" y2="140" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4,3"/>
+  <line x1="30" y1="160" x2="220" y2="160" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4,3"/>
+  <line x1="30" y1="220" x2="220" y2="180" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4,3"/>
+  <line x1="30" y1="240" x2="220" y2="190" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4,3"/>
+  <text x="18" y="165" text-anchor="middle" font-size="11" fill="#64748b" transform="rotate(-90, 18, 165)">INCOMING LIGHT</text>
+  <ellipse cx="228" cy="160" rx="12" ry="80" fill="url(#lensGrad)" stroke="#0e7490" stroke-width="2"/>
+  <ellipse cx="228" cy="160" rx="8" ry="25" fill="none" stroke="#0891b2" stroke-width="0.8" opacity="0.6"/>
+  <ellipse cx="228" cy="160" rx="9" ry="45" fill="none" stroke="#0891b2" stroke-width="0.8" opacity="0.5"/>
+  <ellipse cx="228" cy="160" rx="10" ry="62" fill="none" stroke="#0891b2" stroke-width="0.8" opacity="0.4"/>
+  <text x="228" y="255" text-anchor="middle" font-size="11" font-weight="700" fill="#0e7490">TRIFOCAL IOL</text>
+  <line x1="240" y1="130" x2="350" y2="115" stroke="#f59e0b" stroke-width="1.8"/>
+  <line x1="240" y1="140" x2="350" y2="115" stroke="#f59e0b" stroke-width="1.8"/>
+  <line x1="240" y1="160" x2="350" y2="115" stroke="#f59e0b" stroke-width="1.8"/>
+  <line x1="240" y1="180" x2="350" y2="115" stroke="#f59e0b" stroke-width="1.8"/>
+  <line x1="240" y1="190" x2="350" y2="115" stroke="#f59e0b" stroke-width="1.8"/>
+  <circle cx="350" cy="115" r="5" fill="#f59e0b" filter="url(#glow)"/>
+  <rect x="290" y="55" width="120" height="44" rx="6" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="350" y="73" text-anchor="middle" font-size="12" font-weight="700" fill="#92400e">NEAR FOCUS</text>
+  <text x="350" y="88" text-anchor="middle" font-size="11" fill="#92400e">~40 cm</text>
+  <text x="350" y="101" text-anchor="middle" font-size="10" fill="#b45309">(reading)</text>
+  <line x1="350" y1="99" x2="350" y2="110" stroke="#f59e0b" stroke-width="1" stroke-dasharray="2,2"/>
+  <line x1="240" y1="130" x2="490" y2="160" stroke="#10b981" stroke-width="1.8"/>
+  <line x1="240" y1="145" x2="490" y2="160" stroke="#10b981" stroke-width="1.8"/>
+  <line x1="240" y1="160" x2="490" y2="160" stroke="#10b981" stroke-width="1.8"/>
+  <line x1="240" y1="175" x2="490" y2="160" stroke="#10b981" stroke-width="1.8"/>
+  <line x1="240" y1="190" x2="490" y2="160" stroke="#10b981" stroke-width="1.8"/>
+  <circle cx="490" cy="160" r="5" fill="#10b981" filter="url(#glow)"/>
+  <rect x="430" y="170" width="124" height="44" rx="6" fill="#ecfdf5" stroke="#10b981" stroke-width="1.5"/>
+  <text x="492" y="188" text-anchor="middle" font-size="12" font-weight="700" fill="#065f46">INTERMEDIATE</text>
+  <text x="492" y="203" text-anchor="middle" font-size="11" fill="#065f46">60–80 cm</text>
+  <text x="492" y="216" text-anchor="middle" font-size="10" fill="#047857">(screen / dashboard)</text>
+  <line x1="490" y1="165" x2="490" y2="170" stroke="#10b981" stroke-width="1" stroke-dasharray="2,2"/>
+  <line x1="240" y1="130" x2="680" y2="205" stroke="#0e7490" stroke-width="1.8"/>
+  <line x1="240" y1="145" x2="680" y2="205" stroke="#0e7490" stroke-width="1.8"/>
+  <line x1="240" y1="160" x2="680" y2="205" stroke="#0e7490" stroke-width="1.8"/>
+  <line x1="240" y1="175" x2="680" y2="205" stroke="#0e7490" stroke-width="1.8"/>
+  <line x1="240" y1="190" x2="680" y2="205" stroke="#0e7490" stroke-width="1.8"/>
+  <circle cx="680" cy="205" r="5" fill="#0e7490" filter="url(#glow)"/>
+  <rect x="620" y="215" width="120" height="44" rx="6" fill="#ecfeff" stroke="#0e7490" stroke-width="1.5"/>
+  <text x="680" y="233" text-anchor="middle" font-size="12" font-weight="700" fill="#164e63">DISTANCE</text>
+  <text x="680" y="248" text-anchor="middle" font-size="11" fill="#164e63">&gt; 1 metre</text>
+  <text x="680" y="261" text-anchor="middle" font-size="10" fill="#0e7490">(driving / TV)</text>
+  <line x1="680" y1="210" x2="680" y2="215" stroke="#0e7490" stroke-width="1" stroke-dasharray="2,2"/>
+  <rect x="720" y="80" width="14" height="160" rx="4" fill="#fca5a5" stroke="#ef4444" stroke-width="1.5"/>
+  <text x="727" y="275" text-anchor="middle" font-size="10" fill="#b91c1c" transform="rotate(90,727,275)">RETINA</text>
+  <text x="390" y="308" text-anchor="middle" font-size="10" fill="#94a3b8">Brain selects the sharpest image automatically — a process called neuroadaptation</text>
+</svg>
