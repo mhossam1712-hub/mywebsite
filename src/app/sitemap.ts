@@ -42,6 +42,7 @@ const mainPagePaths = [
   '/services/keratoconus-corneal-surgery',
   '/services/vitrectomy',
   '/services/oculoplastics',
+  '/international-patients',
   '/doctors',
   '/eye-tests',
   '/about',
