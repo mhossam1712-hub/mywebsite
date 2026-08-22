@@ -5,6 +5,7 @@ import Link from 'next/link';
 import React, { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Button } from '@/components/common/Button';
+import { trackWhatsAppConversion } from '@/lib/google-ads-conversion';
 import { Input } from '@/components/common/Input';
 import { whatsAppHref } from '@/lib/clinic';
 import { classNames } from '@/utils';
@@ -665,6 +666,7 @@ function ProfessionalExamCta({
         target="_blank"
         rel="noopener noreferrer"
         aria-label={ariaLabel}
+        onClick={() => trackWhatsAppConversion()}
         className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-emerald-600 px-5 py-3 text-center text-sm font-black text-white shadow-sm transition-colors hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:ring-offset-2 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400 dark:focus:ring-offset-slate-950 sm:w-auto"
       >
         {buttonLabel}

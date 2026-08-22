@@ -7,6 +7,7 @@ import { ServiceIcon } from '@/components/common/ServiceIcon';
 import { BRANCH_FAQS, CLINIC_BRANCHES, CLINIC_INFO } from '@/constants';
 import { LOCALES } from '@/i18n/config';
 import { branchAreaName, branchDirectionsHref, branchEmbedUrl, clinicLocation, phoneHref, whatsAppHref } from '@/lib/clinic';
+import { WhatsAppLink } from '@/components/common/WhatsAppLink';
 import {
   allServicesLabel,
   getDedicatedServiceLinks,
@@ -205,14 +206,14 @@ export default async function BranchLandingPage({ params }: PageProps) {
                 >
                   {text.phone}: {branch.phone}
                 </a>
-                <a
+                <WhatsAppLink
                   href={whatsappUrl ?? `mailto:${CLINIC_INFO.email}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex min-h-12 items-center justify-center rounded-lg bg-emerald-600 px-5 py-3 font-bold text-white shadow-sm transition-colors hover:bg-emerald-700"
                 >
                   {text.whatsapp}: {CLINIC_INFO.phone}
-                </a>
+                </WhatsAppLink>
                 <Link
                   href={`/${lang}/appointments`}
                   className="inline-flex min-h-12 items-center justify-center rounded-lg bg-cyan-700 px-5 py-3 font-bold text-white shadow-sm transition-colors hover:bg-cyan-800"

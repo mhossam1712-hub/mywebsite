@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { CLINIC_BRANCHES, CLINIC_INFO, NAVIGATION_ITEMS } from '@/constants';
 import { branchAreaName, branchDirectionsHref, clinicDisplayName, clinicLocation, phoneHref, whatsAppHref } from '@/lib/clinic';
+import { WhatsAppLink } from '@/components/common/WhatsAppLink';
 import {
   allServicesLabel,
   getDedicatedServiceLinks,
@@ -79,9 +80,9 @@ export const Footer = async ({ locale }: FooterProps) => {
             <ul className="space-y-2 text-cyan-50/70 text-sm">
               <li>
                 💬 {isArabic ? 'واتساب' : 'WhatsApp'}:{' '}
-                <a href={whatsappUrl ?? `mailto:${CLINIC_INFO.email}`} target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-white">
+                <WhatsAppLink href={whatsappUrl ?? `mailto:${CLINIC_INFO.email}`} target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-white">
                   {CLINIC_INFO.phone}
-                </a>
+                </WhatsAppLink>
               </li>
               {CLINIC_BRANCHES.map((branch) => (
                 <li key={branch.name}>
@@ -166,7 +167,7 @@ export const Footer = async ({ locale }: FooterProps) => {
               </a>
             )}
             {whatsappUrl && (
-              <a
+              <WhatsAppLink
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -174,7 +175,7 @@ export const Footer = async ({ locale }: FooterProps) => {
                 className="inline-flex h-11 w-11 items-center justify-center rounded-full hover:text-green-400"
               >
                 💬
-              </a>
+              </WhatsAppLink>
             )}
             {CLINIC_INFO.socialMedia.googleReview && (
               <a
