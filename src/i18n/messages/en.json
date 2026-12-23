@@ -11,8 +11,8 @@
     "appointments": "Appointments"
   },
   "hero": {
-    "title": "Your Vision, Our Priority",
-    "subtitle": "Experience world-class eye care with our team of expert ophthalmologists",
+    "title": "Specialist Eye Care in Alexandria",
+    "subtitle": "Comprehensive ophthalmology, LASIK, cataract, glaucoma, retina, and dry eye care at our Smouha and Raml Station branches",
     "cta": "Book an Appointment",
     "cta_secondary": "Learn More"
   },
@@ -63,9 +63,9 @@
     "message_placeholder": "Tell us anything we should know before confirming your appointment.",
     "notes": "Additional Notes",
     "notes_placeholder": "Any additional notes or concerns?",
-    "submit": "Book Appointment",
-    "success": "Appointment booked successfully!",
-    "error": "Failed to book appointment. Please try again."
+    "submit": "Continue to WhatsApp",
+    "success": "Your appointment message is ready in WhatsApp. Send it to request and confirm your visit.",
+    "error": "Could not prepare the WhatsApp message. Please call or message the clinic directly."
   },
   "validation": {
     "name_required": "Name is required",

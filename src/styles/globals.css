@@ -137,15 +137,6 @@ h3 {
   }
 }
 
-@keyframes slowPulseGlow {
-  0%, 100% {
-    box-shadow: 0 20px 45px -24px rgba(255,255,255,0.75), 0 1px 0 rgba(255,255,255,0.95) inset;
-  }
-  50% {
-    box-shadow: 0 26px 58px -22px rgba(255,255,255,0.95), 0 1px 0 rgba(255,255,255,0.95) inset;
-  }
-}
-
 .animate-fade-in {
   animation: fadeIn 0.5s ease-in-out;
 }
@@ -184,10 +175,6 @@ h3 {
   .hero-float {
     animation: softFloat 6s ease-in-out infinite;
     will-change: transform;
-  }
-
-  .hero-primary-cta {
-    animation: slowPulseGlow 3.8s ease-in-out infinite;
   }
 }
 

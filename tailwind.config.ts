@@ -41,7 +41,7 @@ const config: Config = {
         glow: '0 22px 55px -28px rgba(8, 145, 178, 0.65)',
       },
       fontFamily: {
-        sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-inter)', 'system-ui', 'sans-serif'],
       },
       animation: {
         'fade-in': 'fadeIn 0.5s ease-in-out',

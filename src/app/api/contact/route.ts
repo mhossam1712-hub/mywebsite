@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import {
+  LeadDeliveryError,
   hasHoneypotValue,
   isRateLimited,
   jsonError,
@@ -46,10 +47,26 @@ export async function POST(request: NextRequest) {
     return jsonValidationError(errors);
   }
 
-  await saveLead(source, {
-    ...payload,
+  // Explicitly whitelist allowed fields — never spread untrusted request keys.
+  const whitelistedLead = {
     leadType: 'Contact form',
-  });
+    name: String(payload.name).trim(),
+    email: String(payload.email).trim(),
+    phone: String(payload.phone).trim(),
+    subject: String(payload.subject).trim(),
+    message: String(payload.message).trim(),
+    ...(typeof payload.preferredContact === 'string' && payload.preferredContact
+      ? { preferredContact: payload.preferredContact }
+      : {}),
+  };
 
-  return jsonSuccess('Contact request received');
+  try {
+    const { leadId } = await saveLead(source, whitelistedLead);
+    return jsonSuccess('Contact request received', { leadId });
+  } catch (error) {
+    if (error instanceof LeadDeliveryError) {
+      return jsonError(error.message, error.status);
+    }
+    return jsonError('Could not process your request. Please call or WhatsApp the clinic directly.', 500);
+  }
 }

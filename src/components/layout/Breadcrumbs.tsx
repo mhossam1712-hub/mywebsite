@@ -32,6 +32,11 @@ const localizedLabels: Record<Locale, Record<string, string>> = {
     'dry-eye': 'Dry Eye',
     'online-eye-tests': 'Online Eye Tests',
     'eye-tests': 'Online Eye Tests',
+    smile: 'SMILE Vision Correction',
+    'keratoconus-corneal-surgery': 'Keratoconus & Corneal Surgery',
+    vitrectomy: 'Vitrectomy',
+    oculoplastics: 'Oculoplastic Surgery',
+    'international-patients': 'International Patients',
     appointments: 'Appointments',
     dashboard: 'Dashboard',
     privacy: 'Privacy Policy',
@@ -55,6 +60,11 @@ const localizedLabels: Record<Locale, Record<string, string>> = {
     'dry-eye': 'علاج جفاف العين',
     'online-eye-tests': 'اختبارات النظر على الإنترنت',
     'eye-tests': 'اختبارات النظر على الإنترنت',
+    smile: 'تصحيح النظر بتقنية سمايل',
+    'keratoconus-corneal-surgery': 'القرنية المخروطية وجراحات القرنية',
+    vitrectomy: 'استئصال الجسم الزجاجي',
+    oculoplastics: 'جراحات تجميل العيون',
+    'international-patients': 'المرضى الدوليون',
     appointments: 'حجز موعد',
     dashboard: 'لوحة التحكم',
     privacy: 'سياسة الخصوصية',
@@ -72,11 +82,7 @@ function getLocaleFromSegments(segments: string[]): Locale {
   return segments[0] === 'ar' ? 'ar' : 'en';
 }
 
-function getHrefForSegment(segment: string, locale: Locale, defaultHref: string) {
-  if (segment === 'branches') {
-    return `/${locale}/contact`;
-  }
-
+function getHrefForSegment(_segment: string, _locale: Locale, defaultHref: string) {
   return defaultHref;
 }
 
@@ -125,6 +131,11 @@ export function Breadcrumbs() {
   const { locale, items } = useMemo(() => getBreadcrumbItems(pathname), [pathname]);
   const isArabic = locale === 'ar';
   const schema = useMemo(() => buildBreadcrumbSchema(items), [items]);
+
+  // Do not render a 1-item breadcrumb bar or BreadcrumbList JSON-LD on the homepage.
+  if (items.length <= 1) {
+    return null;
+  }
 
   return (
     <div className="border-b border-cyan-100 bg-white/90 dark:border-cyan-900/70 dark:bg-slate-950/90">

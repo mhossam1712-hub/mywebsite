@@ -1,15 +1,66 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { ImageResponse } from 'next/og';
 import { NextRequest } from 'next/server';
 
 export const runtime = 'nodejs';
 
-export function GET(request: NextRequest) {
-  const { searchParams } = request.nextUrl;
-  const title = searchParams.get('title') ?? 'Abdalla Eye Clinic';
+const ARABIC_CHAR_RE = /[\u0600-\u06FF]/;
+let cachedCairoFont: ArrayBuffer | null = null;
 
+/**
+ * Satori (used by Next.js ImageResponse) supports TTF, OTF, and WOFF (v1),
+ * NOT WOFF2 (`wOF2`). Verify the binary header before passing bytes to Satori.
+ */
+function isSatoriSupportedFont(buffer: ArrayBuffer): boolean {
+  if (buffer.byteLength < 4) return false;
+  const view = new Uint8Array(buffer, 0, 4);
+  const tag = String.fromCharCode(view[0], view[1], view[2], view[3]);
+
+  // Explicitly reject WOFF2 ('wOF2')
+  if (tag === 'wOF2') return false;
+
+  // TrueType (0x00010000 or 'true'), OpenType ('OTTO'), or WOFF1 ('wOFF')
+  const isTtf = view[0] === 0x00 && view[1] === 0x01 && view[2] === 0x00 && view[3] === 0x00;
+  return isTtf || tag === 'true' || tag === 'OTTO' || tag === 'wOFF';
+}
+
+async function loadCairoBoldFont(): Promise<ArrayBuffer | null> {
+  if (cachedCairoFont) return cachedCairoFont;
+
+  try {
+    const fontPath = path.join(process.cwd(), 'src/assets/fonts/Cairo-Bold.ttf');
+    const fileBytes = await readFile(fontPath);
+    const arrayBuffer = fileBytes.buffer.slice(
+      fileBytes.byteOffset,
+      fileBytes.byteOffset + fileBytes.byteLength
+    );
+
+    if (!isSatoriSupportedFont(arrayBuffer)) {
+      return null;
+    }
+
+    cachedCairoFont = arrayBuffer;
+    return cachedCairoFont;
+  } catch {
+    return null;
+  }
+}
+
+export async function GET(request: NextRequest) {
+  const { searchParams } = request.nextUrl;
+  const rawTitle = (searchParams.get('title') ?? 'Abdalla Eye Clinic').slice(0, 120);
+  const hasArabic = ARABIC_CHAR_RE.test(rawTitle);
+  const cairoFont = hasArabic ? await loadCairoBoldFont() : null;
+
+  const isFallback = hasArabic && !cairoFont;
+  // Never render tofu boxes if Arabic font is unavailable — fall back to English brand title
+  // and mark the response non-cacheable so a degraded fallback is never persisted at the CDN.
+  const title = isFallback ? 'Abdalla Eye Clinic' : rawTitle;
+  const isArabicRendered = hasArabic && Boolean(cairoFont);
   const fontSize = title.length > 50 ? 52 : title.length > 35 ? 60 : 68;
 
-  return new ImageResponse(
+  const response = new ImageResponse(
     (
       <div
         style={{
@@ -23,6 +74,7 @@ export function GET(request: NextRequest) {
           padding: '60px 80px',
           position: 'relative',
           overflow: 'hidden',
+          fontFamily: isArabicRendered ? 'Cairo, sans-serif' : 'sans-serif',
         }}
       >
         {/* Background decorative circles */}
@@ -79,12 +131,13 @@ export function GET(request: NextRequest) {
           style={{
             color: 'white',
             fontSize: `${fontSize}px`,
-            fontWeight: '800',
+            fontWeight: 700,
             textAlign: 'center',
-            lineHeight: 1.15,
+            lineHeight: 1.25,
             maxWidth: '1020px',
             marginBottom: '28px',
-            letterSpacing: '-1px',
+            letterSpacing: isArabicRendered ? '0px' : '-1px',
+            direction: isArabicRendered ? 'rtl' : 'ltr',
           }}
         >
           {title}
@@ -105,14 +158,41 @@ export function GET(request: NextRequest) {
           style={{
             color: 'rgba(255,255,255,0.72)',
             fontSize: '26px',
-            fontWeight: '500',
-            letterSpacing: '0.5px',
+            fontWeight: 500,
+            letterSpacing: isArabicRendered ? '0px' : '0.5px',
+            direction: isArabicRendered ? 'rtl' : 'ltr',
           }}
         >
-          Abdalla Eye Clinic · Alexandria, Egypt
+          {isArabicRendered
+            ? 'عيادة عبد الله للعيون · الإسكندرية، مصر'
+            : 'Abdalla Eye Clinic · Alexandria, Egypt'}
         </div>
       </div>
     ),
-    { width: 1200, height: 630 }
+    {
+      width: 1200,
+      height: 630,
+      ...(cairoFont
+        ? {
+            fonts: [
+              {
+                name: 'Cairo',
+                data: cairoFont,
+                weight: 700,
+                style: 'normal',
+              },
+            ],
+          }
+        : {}),
+    }
   );
+
+  response.headers.set(
+    'Cache-Control',
+    isFallback
+      ? 'no-store'
+      : 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400'
+  );
+
+  return response;
 }

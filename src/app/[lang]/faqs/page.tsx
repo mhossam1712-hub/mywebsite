@@ -42,7 +42,7 @@ export default async function FAQsPage({ params }: PageProps) {
           <p className="text-lg text-gray-600 dark:text-gray-300">{t('subtitle')}</p>
         </div>
       </div>
-      <FAQsSection />
+      <FAQsSection locale={lang} />
     </div>
   );
 }

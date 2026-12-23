@@ -7,10 +7,7 @@ import { CLINIC_BRANCHES } from '@/constants';
 import { branchAreaName, whatsAppHref } from '@/lib/clinic';
 import { getSiteUrl } from '@/lib/site-url';
 import {
-  absoluteUrl,
-  buildBreadcrumbSchema,
   buildFAQPageSchema,
-  canonicalUrl,
   createRouteMetadata,
   normalizeLocale,
   serializeStructuredData,
@@ -221,6 +218,27 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   });
 }
 
+const slugLinkLabels = {
+  en: {
+    'cataract-surgery': 'Cataract Surgery',
+    glaucoma: 'Glaucoma Treatment',
+    lasik: 'LASIK Surgery',
+    smile: 'SMILE Vision Correction',
+    'keratoconus-corneal-surgery': 'Keratoconus & Corneal Surgery',
+    retina: 'Retina Care',
+    vitrectomy: 'Vitrectomy',
+  },
+  ar: {
+    'cataract-surgery': 'جراحة المياه البيضاء',
+    glaucoma: 'علاج الجلوكوما',
+    lasik: 'جراحة الليزك',
+    smile: 'تصحيح النظر بتقنية سمايل',
+    'keratoconus-corneal-surgery': 'القرنية المخروطية وجراحات القرنية',
+    retina: 'علاج الشبكية',
+    vitrectomy: 'استئصال الجسم الزجاجي',
+  },
+} as const;
+
 export default async function InternationalPatientsPage({ params }: PageProps) {
   const { lang } = await params;
   const locale = normalizeLocale(lang);
@@ -228,15 +246,6 @@ export default async function InternationalPatientsPage({ params }: PageProps) {
   const copy = pageCopy[locale];
   const siteUrl = getSiteUrl();
   const whatsappHref = whatsAppHref(copy.whatsappMessage);
-
-  const breadcrumbSchema = buildBreadcrumbSchema({
-    locale,
-    siteUrl,
-    items: [
-      { name: isArabic ? 'الرئيسية' : 'Home', path: '' },
-      { name: copy.eyebrow, path },
-    ],
-  });
 
   const faqSchema = buildFAQPageSchema({
     faqs: copy.faqs.map((faq, index) => ({
@@ -253,10 +262,6 @@ export default async function InternationalPatientsPage({ params }: PageProps) {
   return (
     <>
       <div className="bg-gray-50 py-12 transition-colors duration-200 dark:bg-gray-900 md:py-20">
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: serializeStructuredData(breadcrumbSchema) }}
-        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: serializeStructuredData(faqSchema) }}
@@ -339,14 +344,15 @@ export default async function InternationalPatientsPage({ params }: PageProps) {
                   className={`rounded-lg border border-cyan-100 bg-white p-5 shadow-sm dark:border-cyan-900/70 dark:bg-gray-950 ${isArabic ? 'text-right' : 'text-left'}`}
                 >
                   <p className="font-black text-gray-950 dark:text-white">{copy.treatmentNames[card.key]}</p>
-                  <div className={`mt-3 flex flex-wrap gap-x-3 gap-y-1 ${isArabic ? 'justify-end' : ''}`}>
+                  <div className={`mt-3 flex flex-wrap gap-x-4 gap-y-2 ${isArabic ? 'justify-end' : ''}`}>
                     {card.slugs.map((slug) => (
                       <Link
                         key={slug}
                         href={`/${locale}/services/${slug}`}
-                        className="font-bold text-cyan-700 hover:text-cyan-900 dark:text-cyan-300"
+                        className="inline-flex items-center gap-1 text-sm font-bold text-cyan-700 hover:text-cyan-900 hover:underline dark:text-cyan-300 dark:hover:text-white"
                       >
-                        {isArabic ? '←' : '→'}
+                        <span>{slugLinkLabels[locale][slug]}</span>
+                        <span aria-hidden="true">{isArabic ? '←' : '→'}</span>
                       </Link>
                     ))}
                   </div>

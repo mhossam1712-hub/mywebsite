@@ -859,7 +859,7 @@ export const BRANCH_FAQS: Record<string, FAQ[]> = {
 };
 
 export const NAVIGATION_ITEMS = [
-  { href: '/', label: 'home' },
+  { href: '', label: 'home' },
   { href: '/services', label: 'services' },
   { href: '/doctors', label: 'doctors' },
   { href: '/eye-tests', label: 'eye_tests' },

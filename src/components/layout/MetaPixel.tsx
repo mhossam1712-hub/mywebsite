@@ -2,25 +2,26 @@
 
 import Script from 'next/script';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useEffect, useRef, Suspense } from 'react';
+import { useEffect, useRef, useSyncExternalStore, Suspense } from 'react';
+import {
+  getConsentSnapshot,
+  getServerConsentSnapshot,
+  subscribeConsent,
+} from '@/lib/consent';
 
 const PIXEL_ID = process.env.NEXT_PUBLIC_FACEBOOK_PIXEL_ID;
 
-// Separated into its own component because useSearchParams() requires a Suspense
-// boundary in the App Router — keeping it here so callers don't need to wrap.
 function PixelPageViewTracker() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const isFirstRun = useRef(true);
 
   useEffect(() => {
-    // Skip the initial mount — the inline Script already fires the first PageView.
-    // Only subsequent soft navigations need another call.
     if (isFirstRun.current) {
       isFirstRun.current = false;
       return;
     }
-    if (typeof window !== 'undefined' && window.fbq) {
+    if (typeof window !== 'undefined' && typeof window.fbq === 'function') {
       window.fbq('track', 'PageView');
     }
   }, [pathname, searchParams]);
@@ -29,11 +30,19 @@ function PixelPageViewTracker() {
 }
 
 export function MetaPixel() {
-  if (!PIXEL_ID) return null;
+  const consent = useSyncExternalStore(
+    subscribeConsent,
+    getConsentSnapshot,
+    getServerConsentSnapshot
+  );
+  const allowed = consent?.advertising === true;
+
+  // Gate Meta Pixel strictly behind explicit advertising consent (including no unconsented noscript pixel).
+  if (!PIXEL_ID || !allowed) return null;
 
   return (
     <>
-      <Script id="meta-pixel" strategy="lazyOnload">{`
+      <Script id="meta-pixel" strategy="afterInteractive">{`
         !function(f,b,e,v,n,t,s)
         {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
         n.callMethod.apply(n,arguments):n.queue.push(arguments)};
@@ -42,20 +51,10 @@ export function MetaPixel() {
         t.src=v;s=b.getElementsByTagName(e)[0];
         s.parentNode.insertBefore(t,s)}(window,document,'script',
         'https://connect.facebook.net/en_US/fbevents.js');
+        fbq('dataProcessingOptions', ['LDU'], 0, 0);
         fbq('init','${PIXEL_ID}');
         fbq('track','PageView');
       `}</Script>
-      {/* noscript fallback for browsers with JavaScript disabled */}
-      <noscript>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          height="1"
-          width="1"
-          style={{ display: 'none' }}
-          src={`https://www.facebook.com/tr?id=${PIXEL_ID}&ev=PageView&noscript=1`}
-          alt=""
-        />
-      </noscript>
       <Suspense fallback={null}>
         <PixelPageViewTracker />
       </Suspense>

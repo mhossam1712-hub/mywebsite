@@ -1,8 +1,5 @@
-'use client';
-
 import React from 'react';
-import { useTranslations } from 'next-intl';
-import { useLocale } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 import { Card, CardBody, CardHeader } from '@/components/common/Card';
 import { CLINIC_INFO } from '@/constants';
 
@@ -57,9 +54,13 @@ const valueIcons = [
   },
 ];
 
-export default function AboutPage() {
-  const t = useTranslations('about');
-  const locale = useLocale();
+type AboutPageProps = {
+  params: Promise<{ lang: string }>;
+};
+
+export default async function AboutPage({ params }: AboutPageProps) {
+  const { lang: locale } = await params;
+  const t = await getTranslations({ locale, namespace: 'about' });
   const isArabic = locale === 'ar';
   const patientPromise = isArabic
     ? {

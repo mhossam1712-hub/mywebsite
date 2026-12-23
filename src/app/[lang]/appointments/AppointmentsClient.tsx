@@ -5,10 +5,15 @@ import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { Button } from '@/components/common/Button';
 import { Card, CardBody, CardHeader } from '@/components/common/Card';
-import { GoogleReviewButton } from '@/components/common/GoogleReviewButton';
 import { Input, Select, Textarea } from '@/components/common/Input';
-import { APPOINTMENT_TIME_SLOTS, CLINIC_BRANCHES } from '@/constants';
-import { appointmentEmailFallbackHref, branchAppointmentName, toE164, whatsAppHref } from '@/lib/clinic';
+import { APPOINTMENT_TIME_SLOTS, CLINIC_BRANCHES, CLINIC_INFO } from '@/constants';
+import { trackPhoneIntent, trackWhatsAppIntent } from '@/lib/analytics';
+import {
+  appointmentEmailFallbackHref,
+  branchAppointmentName,
+  phoneHref,
+  whatsAppHref,
+} from '@/lib/clinic';
 import { getLocalizedServices } from '@/utils/localized-content';
 
 interface AppointmentsClientProps {
@@ -24,6 +29,19 @@ interface AppointmentFormData {
   date: string;
   time?: string;
   message?: string;
+}
+
+function getCairoTodayDate(): string {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Africa/Cairo',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
+  } catch {
+    return new Date().toISOString().slice(0, 10);
+  }
 }
 
 function buildAppointmentMessage(data: AppointmentFormData, branchName: string, serviceName: string, locale: string) {
@@ -61,7 +79,7 @@ export default function AppointmentsClient({ locale, initialServiceId }: Appoint
   const t = useTranslations();
   const services = useMemo(() => getLocalizedServices(locale), [locale]);
   const selectedServiceId = services.some((service) => service.id === initialServiceId) ? initialServiceId : undefined;
-  const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const today = useMemo(() => getCairoTodayDate(), []);
   const {
     register,
     handleSubmit,
@@ -74,41 +92,37 @@ export default function AppointmentsClient({ locale, initialServiceId }: Appoint
     },
   });
   const [submitStatus, setSubmitStatus] = useState<{
-    type: 'success' | 'error' | null;
+    type: 'ready' | 'error' | null;
     message: string;
     appointmentUrl?: string;
+    emailFallbackUrl?: string;
+    popupBlocked?: boolean;
   }>({ type: null, message: '' });
 
   const onSubmit = (data: AppointmentFormData) => {
     setSubmitStatus({ type: null, message: '' });
     try {
-      const branch = CLINIC_BRANCHES.find((branch) => branch.slug === data.branch);
+      const branch = CLINIC_BRANCHES.find((item) => item.slug === data.branch);
       const branchName = branch ? branchAppointmentName(branch, locale) : data.branch;
       const serviceName = services.find((service) => service.id === data.serviceId)?.name ?? data.serviceId;
       const appointmentMessage = buildAppointmentMessage(data, branchName, serviceName, locale);
       const appointmentUrl = buildAppointmentUrl(appointmentMessage);
-      if (typeof window.gtag === 'function') {
-        window.gtag('set', 'user_data', {
-          phone_number: toE164(data.phone),
-        });
-        window.gtag('event', 'appointment_booked', {
-          event_category: 'booking',
-          event_label: 'appointment_form',
-          service: serviceName,
-          branch: branchName,
-        });
-        window.gtag('event', 'conversion', { send_to: `AW-18201356226/${process.env.NEXT_PUBLIC_GOOGLE_ADS_CONVERSION_LABEL ?? '6GE6CJq5-rwcEMLPiudD'}` });
-      }
-      if (typeof window !== 'undefined' && window.fbq) {
-        window.fbq('track', 'Lead');
-      }
+      const emailFallbackUrl = appointmentEmailFallbackHref(appointmentMessage);
+
+      // Fire only a consent-gated, non-health WhatsApp handoff intent event.
+      // Never send patient phone numbers, service names, or ad conversions before real booking confirmation.
+      trackWhatsAppIntent('appointment_form');
+
+      const openedWindow = window.open(appointmentUrl, '_blank', 'noopener,noreferrer');
+
       setSubmitStatus({
-        type: 'success',
+        type: 'ready',
         message: t('appointment.success'),
         appointmentUrl,
+        emailFallbackUrl,
+        popupBlocked: !openedWindow,
       });
       reset();
-      window.open(appointmentUrl, '_blank', 'noopener,noreferrer');
     } catch {
       setSubmitStatus({
         type: 'error',
@@ -119,54 +133,79 @@ export default function AppointmentsClient({ locale, initialServiceId }: Appoint
 
   const isArabic = locale === 'ar';
 
-  if (submitStatus.type === 'success') {
+  if (submitStatus.type === 'ready') {
     return (
       <div className="pb-12 md:pb-24 bg-gray-50 dark:bg-gray-900 transition-colors duration-200">
-        <div className="max-w-2xl mx-auto px-4">
+        <div className="max-w-2xl mx-auto px-4 pt-6">
           <Card>
             <CardBody>
               <div className="flex flex-col items-center gap-6 py-6 text-center">
-                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-green-100 dark:bg-green-900/30">
-                  <svg className="h-8 w-8 text-green-600 dark:text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/30">
+                  <svg className="h-8 w-8 text-emerald-700 dark:text-emerald-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
                   </svg>
                 </div>
                 <div>
                   <h2 className="text-2xl font-bold text-slate-950 dark:text-white">
-                    {isArabic ? 'شكراً لك!' : 'Booking received!'}
+                    {isArabic
+                      ? 'خطوة أخيرة: أرسل رسالة واتساب لطلب موعدك'
+                      : 'Almost done: send your WhatsApp message'}
                   </h2>
                   <p className="mt-2 text-slate-600 dark:text-gray-300">
                     {submitStatus.message}
                   </p>
                 </div>
 
-                {/* WhatsApp next-step instruction */}
-                <div className="w-full rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-start dark:border-emerald-900/60 dark:bg-emerald-950/20">
-                  <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-200">
+                {/* Clear status notice: request is not sent or confirmed until sent in WhatsApp */}
+                <div className="w-full rounded-lg border border-amber-200 bg-amber-50 p-4 text-start dark:border-amber-900/60 dark:bg-amber-950/30">
+                  <p className="text-sm font-semibold text-amber-950 dark:text-amber-100">
                     {isArabic
-                      ? 'الخطوة التالية: افتح نافذة واتساب التي فُتحت للتو وأرسل الرسالة الجاهزة لتأكيد موعدك.'
-                      : 'Next step: open the WhatsApp tab that just launched and send the pre-filled message to confirm your appointment.'}
+                      ? 'لم يتم إرسال أو تأكيد موعدك بعد. يرجى فتح واتساب والضغط على «إرسال» ليقوم فريق العيادة بتأكيد الموعد والفرع معك.'
+                      : 'Your request is not sent or confirmed yet. Open WhatsApp and press Send so our clinic team can reply and confirm your appointment.'}
                   </p>
-                  {submitStatus.appointmentUrl && (
-                    <a
-                      href={submitStatus.appointmentUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-3 inline-flex min-h-9 items-center justify-center rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-emerald-700"
-                    >
-                      {isArabic ? 'إعادة فتح واتساب' : 'Re-open WhatsApp'}
-                    </a>
+                  {submitStatus.popupBlocked && (
+                    <p className="mt-2 text-xs font-medium text-amber-900 dark:text-amber-200">
+                      {isArabic
+                        ? 'يبدو أن المتصفح منع فتح النافذة تلقائياً — اضغط على الزر أدناه لفتح واتساب مباشرة.'
+                        : 'Your browser blocked the automatic tab — click the button below to open WhatsApp directly.'}
+                    </p>
                   )}
+                  <div className="mt-4 flex flex-wrap gap-3">
+                    {submitStatus.appointmentUrl && (
+                      <a
+                        href={submitStatus.appointmentUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-11 items-center justify-center rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-emerald-700"
+                      >
+                        {isArabic ? 'فتح واتساب لإرسال الطلب' : 'Open WhatsApp to Send Request'}
+                      </a>
+                    )}
+                    <a
+                      href={`tel:${phoneHref(CLINIC_INFO.phone)}`}
+                      onClick={() => trackPhoneIntent('appointment_fallback')}
+                      className="inline-flex min-h-11 items-center justify-center rounded-lg border border-cyan-200 bg-white px-4 py-2.5 text-sm font-bold text-cyan-900 transition-colors hover:bg-cyan-50 dark:border-cyan-800 dark:bg-slate-900 dark:text-cyan-100"
+                    >
+                      {isArabic ? `اتصال: ${CLINIC_INFO.phone}` : `Call ${CLINIC_INFO.phone}`}
+                    </a>
+                    {submitStatus.emailFallbackUrl && (
+                      <a
+                        href={submitStatus.emailFallbackUrl}
+                        className="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-800 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      >
+                        {isArabic ? 'إرسال بالبريد الإلكتروني' : 'Send via Email'}
+                      </a>
+                    )}
+                  </div>
                 </div>
 
-                <div className="w-full rounded-lg border border-cyan-100 bg-cyan-50/60 p-5 dark:border-cyan-900/60 dark:bg-cyan-950/20">
-                  <p className="mb-4 text-sm font-semibold text-slate-800 dark:text-slate-200">
-                    {isArabic
-                      ? 'نتطلع لسماع رأيك! هل يمكنك مشاركة تجربتك على Google؟'
-                      : "Thank you for booking! We'd love to hear about your experience."}
-                  </p>
-                  <GoogleReviewButton locale={locale} size="md" />
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setSubmitStatus({ type: null, message: '' })}
+                  className="text-sm font-semibold text-cyan-700 underline underline-offset-4 hover:text-cyan-900 dark:text-cyan-300"
+                >
+                  {isArabic ? 'تعديل أو تجهيز طلب آخر' : 'Prepare another request'}
+                </button>
               </div>
             </CardBody>
           </Card>
@@ -178,12 +217,12 @@ export default function AppointmentsClient({ locale, initialServiceId }: Appoint
   return (
     <div className="pb-12 md:pb-24 bg-gray-50 dark:bg-gray-900 transition-colors duration-200">
       <div className="max-w-2xl mx-auto px-4 pt-6">
-        {/* Trust signals */}
+        {/* Trust signals & honest WhatsApp handoff explanation */}
         <div className="mb-6 rounded-lg border border-cyan-100 bg-cyan-50/80 px-4 py-3 dark:border-cyan-900/60 dark:bg-cyan-950/20">
           <p className="text-sm font-medium text-cyan-900 dark:text-cyan-100">
             {isArabic
-              ? 'مفتوح السبت–الأربعاء، ١٢ ظهرًا – ٩ مساءً · فرعان في الإسكندرية (سموحة ومحطة الرمل) · تأكيد الحجز عبر واتساب'
-              : 'Open Sat–Wed, 12PM–9PM · Two branches in Alexandria (Smouha & Raml Station) · Booking confirmed via WhatsApp'}
+              ? 'مفتوح السبت–الأربعاء، ١٢ ظهرًا – ٩ مساءً (توقيت القاهرة) · فرعان في الإسكندرية (سموحة ومحطة الرمل) · يتم تجهيز رسالة واتساب لتأكيد الحجز مباشرة مع العيادة'
+              : 'Open Sat–Wed, 12PM–9PM (Cairo time) · Two branches in Alexandria (Smouha & Raml Station) · Prepares a WhatsApp message to request and confirm your appointment directly with the clinic'}
           </p>
         </div>
 
@@ -278,14 +317,21 @@ export default function AppointmentsClient({ locale, initialServiceId }: Appoint
                 error={errors.message?.message}
               />
 
-              <Button
-                type="submit"
-                fullWidth
-                size="lg"
-                isLoading={isSubmitting}
-              >
-                {t('appointment.submit')}
-              </Button>
+              <div className="space-y-2">
+                <Button
+                  type="submit"
+                  fullWidth
+                  size="lg"
+                  isLoading={isSubmitting}
+                >
+                  {t('appointment.submit')}
+                </Button>
+                <p className="text-center text-xs leading-5 text-slate-600 dark:text-slate-400">
+                  {isArabic
+                    ? 'بالضغط على «متابعة إلى واتساب» يتم فتح رسالة جاهزة على جهازك فقط — لا يتم إرسال أو تأكيد الحجز حتى تضغط إرسال في واتساب.'
+                    : 'Clicking "Continue to WhatsApp" prepares a message on your device — your appointment is not sent or confirmed until you press Send in WhatsApp.'}
+                </p>
+              </div>
             </form>
           </CardBody>
         </Card>

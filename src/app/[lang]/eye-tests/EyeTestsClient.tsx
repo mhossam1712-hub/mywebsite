@@ -1056,43 +1056,7 @@ export default function EyeTestsClient({ locale }: EyeTestsClientProps) {
   };
 
   return (
-    <div className="bg-slate-50 transition-colors duration-300 dark:bg-slate-950">
-      <section className="relative overflow-hidden bg-slate-950 text-white">
-        <div className="absolute inset-0">
-          <Image
-            src="/assets/images/hero-ophthalmologist.webp"
-            alt="Ophthalmologist performing an eye examination at Abdalla Eye Clinic"
-            fill
-            priority
-            sizes="100vw"
-            className="object-cover opacity-55"
-          />
-          <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(2,6,23,0.96),rgba(2,6,23,0.78)_48%,rgba(2,6,23,0.36))]" />
-        </div>
-        <div className="relative mx-auto grid min-h-[32rem] max-w-7xl items-center gap-8 px-4 py-12 lg:grid-cols-[1fr_28rem] lg:py-16">
-          <div>
-            <span className="eyebrow mb-5 border-white/20 bg-white/12 text-cyan-50">{t.eyebrow}</span>
-            <h1 className="max-w-4xl text-4xl font-black leading-tight md:text-6xl">{t.title}</h1>
-            <p className="mt-5 max-w-3xl text-lg leading-8 text-cyan-50/86">{t.intro}</p>
-            <div className="mt-7 rounded-lg border border-amber-300/30 bg-amber-300/12 p-4 text-sm font-semibold leading-6 text-amber-50">
-              {t.urgent}
-            </div>
-          </div>
-          <div className="rounded-lg border border-white/15 bg-white/12 p-5 backdrop-blur-md">
-            <h2 className="text-xl font-bold">{t.calibrationTitle}</h2>
-            <ul className="mt-4 space-y-3 text-sm leading-6 text-cyan-50/88">
-              {t.calibration.map((item) => (
-                <li key={item} className="flex gap-3">
-                  <span className="mt-1 h-2 w-2 flex-none rounded-full bg-cyan-300" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      <div className="mx-auto max-w-7xl px-4 py-8 md:py-12">
+    <div className="mx-auto max-w-7xl px-4 py-8 md:py-12">
         <div className="grid gap-6 lg:grid-cols-[1fr_25rem]">
           <section className="overflow-hidden rounded-lg border border-white/80 bg-white shadow-elegant dark:border-cyan-900/50 dark:bg-slate-900">
             <div className="border-b border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/50">
@@ -1748,6 +1712,5 @@ export default function EyeTestsClient({ locale }: EyeTestsClientProps) {
           </aside>
         </div>
       </div>
-    </div>
   );
 }

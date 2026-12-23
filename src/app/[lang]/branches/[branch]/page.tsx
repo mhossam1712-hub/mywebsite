@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Card, CardBody } from '@/components/common/Card';
+import { MapEmbed } from '@/components/common/MapEmbed';
 import { MobileBottomActionBar } from '@/components/common/MobileBottomActionBar';
 import { ServiceIcon } from '@/components/common/ServiceIcon';
 import { BRANCH_FAQS, CLINIC_BRANCHES, CLINIC_INFO } from '@/constants';
@@ -261,16 +262,14 @@ export default async function BranchLandingPage({ params }: PageProps) {
               <CardBody>
                 <h2 className="text-2xl font-bold text-gray-950 dark:text-white">{text.mapTitle}</h2>
                 <div className="mt-4 overflow-hidden rounded-lg">
-                  <iframe
+                  <MapEmbed
                     src={branchEmbedUrl(branch)}
-                    width="100%"
-                    height="288"
-                    style={{ border: 0 }}
-                    loading="lazy"
-                    allowFullScreen
-                    referrerPolicy="no-referrer-when-downgrade"
                     title={`${areaName} branch — Google Maps`}
-                    className="min-h-72 w-full"
+                    label={isArabic ? `فرع ${areaName}` : `${areaName} Branch`}
+                    address={address}
+                    directionsUrl={directionsHref}
+                    locale={lang}
+                    className="relative min-h-72 w-full"
                   />
                 </div>
                 <a

@@ -1,5 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
+import { MapEmbed } from '@/components/common/MapEmbed';
 import { CLINIC_BRANCHES, CLINIC_INFO } from '@/constants';
 import { branchAreaName, branchDirectionsHref, branchEmbedUrl } from '@/lib/clinic';
 
@@ -67,19 +68,15 @@ export function LocationsSection({ locale }: Props) {
                 key={branch.slug}
                 className="overflow-hidden rounded-lg border border-cyan-100 bg-white shadow-elegant dark:border-cyan-900/60 dark:bg-gray-950/80"
               >
-                {/* Map embed */}
-                <div className="relative aspect-[16/9] w-full bg-slate-100 dark:bg-slate-800">
-                  <iframe
-                    src={embedUrl}
-                    width="100%"
-                    height="100%"
-                    style={{ border: 0, position: 'absolute', inset: 0 }}
-                    allowFullScreen
-                    loading="lazy"
-                    referrerPolicy="no-referrer-when-downgrade"
-                    title={`${CLINIC_INFO.name} — ${areaName} branch location on Google Maps`}
-                  />
-                </div>
+                {/* Click-to-load map facade */}
+                <MapEmbed
+                  src={embedUrl}
+                  title={`${CLINIC_INFO.name} — ${areaName} branch location on Google Maps`}
+                  label={isArabic ? `${CLINIC_INFO.nameAr} — ${areaName}` : `${areaName} Clinic`}
+                  address={branchAddress}
+                  directionsUrl={directionsUrl}
+                  locale={locale}
+                />
 
                 {/* Branch info */}
                 <div className={`p-5 sm:p-6 ${isArabic ? 'text-right' : ''}`}>

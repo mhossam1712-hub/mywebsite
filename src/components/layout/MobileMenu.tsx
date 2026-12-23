@@ -85,7 +85,7 @@ export function MobileMenu({
         <nav className="flex flex-col gap-2 md:flex-row md:gap-2">
           {navItems.map((item) => {
             const fullPath = `/${locale}${item.href}`;
-            const isActive = pathname === fullPath || pathname.endsWith(item.href);
+            const isActive = item.href === '' ? pathname === `/${locale}` : pathname === fullPath || pathname.startsWith(`${fullPath}/`);
 
             return (
               <div key={item.href}>
@@ -162,6 +162,13 @@ export function MobileMenu({
             className="mt-2 block rounded-lg px-3 py-2 text-sm font-bold text-cyan-700 transition-colors hover:bg-cyan-50 dark:text-cyan-300 dark:hover:bg-cyan-950/50"
           >
             {locale === 'ar' ? 'جميع الفروع ←' : 'All Branches →'}
+          </Link>
+          <Link
+            href={`/${locale}/international-patients`}
+            onClick={closeMobileMenu}
+            className="mt-1 block rounded-lg px-3 py-2 text-sm font-bold text-cyan-700 transition-colors hover:bg-cyan-50 dark:text-cyan-300 dark:hover:bg-cyan-950/50"
+          >
+            {locale === 'ar' ? 'المرضى الدوليون ←' : 'International Patients →'}
           </Link>
         </div>
         <div className="mt-4 flex flex-col gap-2">

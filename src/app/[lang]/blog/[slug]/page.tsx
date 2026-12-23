@@ -134,13 +134,6 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const path = `/blog/${post.metadata.slug}`;
   const arabicContent = isArabic ? getArabicBlogContent(slug) : null;
   const relatedServiceSlugs = getRelatedServiceSlugs(post.metadata.category);
-  const articleSchema = buildArticleStructuredData({
-    type: 'Article',
-    metadata,
-    locale,
-    siteUrl,
-    path,
-  });
   const blogPostingSchema = buildArticleStructuredData({
     type: 'BlogPosting',
     metadata,
@@ -152,10 +145,6 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   return (
     <>
     <article className="overflow-hidden bg-[#f8fafb] px-4 py-10 dark:bg-gray-950 sm:py-14 md:py-20" dir={isArabic ? 'rtl' : 'ltr'}>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: serializeStructuredData(articleSchema) }}
-      />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeStructuredData(blogPostingSchema) }}

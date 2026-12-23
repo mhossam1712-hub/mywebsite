@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { MapEmbed } from '@/components/common/MapEmbed';
 import { MobileBottomActionBar } from '@/components/common/MobileBottomActionBar';
 import { CLINIC_BRANCHES, CLINIC_INFO } from '@/constants';
 import { LOCALES } from '@/i18n/config';
@@ -7,7 +8,6 @@ import { branchAreaName, branchDirectionsHref, branchEmbedUrl } from '@/lib/clin
 import { getSiteUrl } from '@/lib/site-url';
 import {
   absoluteUrl,
-  buildBreadcrumbSchema,
   canonicalUrl,
   createRouteMetadata,
   normalizeLocale,
@@ -147,15 +147,6 @@ function buildBranchesPageSchema(lang: string, siteUrl: string) {
   const isArabic = normalizeLocale(lang) === 'ar';
   const locale = normalizeLocale(lang);
 
-  const breadcrumb = buildBreadcrumbSchema({
-    locale: lang,
-    siteUrl,
-    items: [
-      { name: isArabic ? 'الصفحة الرئيسية' : 'Home', path: '' },
-      { name: isArabic ? 'الفروع' : 'Branches', path: '/branches' },
-    ],
-  });
-
   const itemList = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
@@ -193,7 +184,7 @@ function buildBranchesPageSchema(lang: string, siteUrl: string) {
     })),
   };
 
-  return { breadcrumb, itemList, faqPage };
+  return { itemList, faqPage };
 }
 
 export default async function BranchesListingPage({ params }: PageProps) {
@@ -206,10 +197,6 @@ export default async function BranchesListingPage({ params }: PageProps) {
   return (
     <>
       <div className="bg-gray-50 py-12 transition-colors duration-200 dark:bg-gray-900 md:py-20">
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: serializeStructuredData(schemas.breadcrumb) }}
-        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: serializeStructuredData(schemas.itemList) }}
@@ -254,19 +241,15 @@ export default async function BranchesListingPage({ params }: PageProps) {
                     key={branch.slug}
                     className="overflow-hidden rounded-xl border border-cyan-100 bg-white shadow-md dark:border-cyan-900/60 dark:bg-gray-950/80"
                   >
-                    {/* Map embed */}
-                    <div className="relative aspect-[16/9] w-full bg-slate-100 dark:bg-slate-800">
-                      <iframe
-                        src={branchEmbedUrl(branch)}
-                        width="100%"
-                        height="100%"
-                        style={{ border: 0, position: 'absolute', inset: 0 }}
-                        allowFullScreen
-                        loading="lazy"
-                        referrerPolicy="no-referrer-when-downgrade"
-                        title={`${isArabic ? `فرع ${areaName}` : `${areaName} Branch`} — Google Maps`}
-                      />
-                    </div>
+                    {/* Click-to-load map facade */}
+                    <MapEmbed
+                      src={branchEmbedUrl(branch)}
+                      title={`${isArabic ? `فرع ${areaName}` : `${areaName} Branch`} — Google Maps`}
+                      label={isArabic ? `فرع ${areaName}` : `${areaName} Branch`}
+                      address={address}
+                      directionsUrl={directionsUrl}
+                      locale={lang}
+                    />
                     {/* Branch info */}
                     <div className="p-5 sm:p-6">
                       <h2 className="text-xl font-bold text-gray-950 dark:text-white">

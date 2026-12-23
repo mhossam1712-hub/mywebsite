@@ -1,24 +1,28 @@
 'use client';
 
 import type { AnchorHTMLAttributes, ReactNode } from 'react';
-import { trackEvent } from '@/lib/meta-pixel';
-import { trackWhatsAppConversion } from '@/lib/google-ads-conversion';
+import { trackWhatsAppIntent } from '@/lib/analytics';
 
 type WhatsAppLinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & {
   href: string;
   children: ReactNode;
+  placement?: string;
 };
 
-// Fires the existing Meta Pixel 'Contact' event and a Google Ads/GA4 WhatsApp
-// conversion on click, then lets the browser follow the wa.me link normally
-// (target="_blank" means there's no navigation race, unlike same-tab links).
-export function WhatsAppLink({ href, children, onClick, ...rest }: WhatsAppLinkProps) {
+// Fires a single consent-gated, non-health WhatsApp intent event on click,
+// then lets the browser follow the wa.me link normally.
+export function WhatsAppLink({
+  href,
+  children,
+  onClick,
+  placement = 'whatsapp_link',
+  ...rest
+}: WhatsAppLinkProps) {
   return (
     <a
       href={href}
       onClick={(event) => {
-        trackEvent('Contact');
-        trackWhatsAppConversion();
+        trackWhatsAppIntent(placement);
         onClick?.(event);
       }}
       {...rest}

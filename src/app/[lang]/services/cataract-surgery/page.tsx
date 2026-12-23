@@ -13,6 +13,7 @@ import {
   createRouteMetadata,
   normalizeLocale,
   serializeStructuredData,
+  SERVICE_OG_IMAGES,
 } from '@/lib/seo';
 import { getLocalizedFaqs } from '@/utils/localized-content';
 
@@ -142,6 +143,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     path,
     title: seoText.title,
     description: seoText.description,
+    image: SERVICE_OG_IMAGES.cataract.url,
+    imageAlt: SERVICE_OG_IMAGES.cataract.alt,
   });
 }
 

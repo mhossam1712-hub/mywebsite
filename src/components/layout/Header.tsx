@@ -163,6 +163,12 @@ export const Header = async ({ locale }: HeaderProps) => {
               {service.label}
             </Link>
           ))}
+          <Link
+            href={`/${locale}/international-patients`}
+            className="shrink-0 rounded-lg border border-cyan-200 bg-white px-3 py-1.5 text-sm font-bold text-cyan-900 transition-colors hover:bg-cyan-100 dark:border-cyan-800 dark:bg-cyan-950/60 dark:text-cyan-100 dark:hover:bg-cyan-900"
+          >
+            {locale === 'ar' ? 'المرضى الدوليون' : 'International Patients'}
+          </Link>
         </nav>
       </div>
     </header>

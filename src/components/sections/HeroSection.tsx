@@ -45,7 +45,11 @@ export const HeroSection = async ({ locale }: SectionProps) => {
           <div className="hero-float relative mx-auto aspect-[4/3] w-full max-w-lg overflow-hidden rounded-lg border border-white/24 bg-white/12 shadow-md md:shadow-[0_32px_90px_-44px_rgba(0,0,0,0.95),0_1px_0_rgba(255,255,255,0.22)_inset] md:backdrop-blur">
             <Image
               src="/assets/images/hero-ophthalmologist.webp"
-              alt="Eye doctor at Abdalla Eye Clinic conducting a comprehensive eye examination in Alexandria"
+              alt={
+                locale === 'ar'
+                  ? 'طبيب عيون في عيادة عبد الله للعيون يجري فحصاً شاملاً للعين في الإسكندرية'
+                  : 'Eye doctor at Abdalla Eye Clinic conducting a comprehensive eye examination in Alexandria'
+              }
               fill
               priority
               fetchPriority="high"

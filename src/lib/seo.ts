@@ -175,7 +175,7 @@ const routeSeoText: Record<RouteSeoKey, RouteSeoText> = {
   home: {
     title: {
       en: 'Abdalla Eye Clinic Alexandria — LASIK, Cataract & Eye Care',
-      ar: 'عيادة عبد الله للعيون في الإسكندرية',
+      ar: 'عيادة عبد الله للعيون بالإسكندرية — ليزك ومياه بيضاء وجلوكوما',
     },
     description: {
       en: 'Expert eye care in Alexandria, Egypt. LASIK surgery, cataract treatment, glaucoma, retina & dry eye specialists. Book your appointment today — Smouha & Raml Station.',
@@ -186,7 +186,7 @@ const routeSeoText: Record<RouteSeoKey, RouteSeoText> = {
   eyeTests: {
     title: {
       en: 'Online Eye Tests — Free Vision Screening | Abdalla Eye Clinic Alexandria',
-      ar: 'اختبارات النظر التفاعلية',
+      ar: 'اختبارات النظر التفاعلية على الإنترنت | عيادة عبد الله للعيون الإسكندرية',
     },
     description: {
       en: 'Take a free online eye test from home. Check color vision, central vision, contrast sensitivity & more. Provided by Abdalla Eye Clinic, Alexandria.',
@@ -207,7 +207,7 @@ const routeSeoText: Record<RouteSeoKey, RouteSeoText> = {
   services: {
     title: {
       en: 'Eye Care Services Alexandria — LASIK, Cataract, Glaucoma | Abdalla Eye Clinic',
-      ar: 'خدمات طب وجراحة العيون في الإسكندرية',
+      ar: 'خدمات طب وجراحة العيون في الإسكندرية | عيادة عبد الله للعيون',
     },
     description: {
       en: 'Comprehensive ophthalmology services in Alexandria: LASIK, cataract surgery, glaucoma treatment, retinal care, dry eye & pediatric eye care. Serving Smouha & Raml Station.',
@@ -218,7 +218,7 @@ const routeSeoText: Record<RouteSeoKey, RouteSeoText> = {
   doctors: {
     title: {
       en: 'Our Ophthalmologists in Alexandria | Prof. Ahmed & Dr. Mohamed Abdalla',
-      ar: 'أطباء عيادة عبد الله للعيون',
+      ar: 'أطباء عيادة عبد الله للعيون في الإسكندرية | أ.د. أحمد ود. محمد عبد الله',
     },
     description: {
       en: 'Meet our specialist eye doctors in Alexandria — Prof. Ahmed Hossam Abdalla and Dr. Mohamed Hossam Abdalla. Expert ophthalmology care at Abdalla Eye Clinic.',
@@ -260,8 +260,8 @@ const routeSeoText: Record<RouteSeoKey, RouteSeoText> = {
   },
   faqs: {
     title: {
-      en: 'Eye Care FAQs — LASIK, Cataract & Glaucoma Questions Answered',
-      ar: 'أسئلة شائعة عن عيادة العيون في الإسكندرية',
+      en: 'Eye Care FAQs — LASIK, Cataract & Glaucoma | Abdalla Eye Clinic',
+      ar: 'أسئلة شائعة عن طب العيون في الإسكندرية | عيادة عبد الله للعيون',
     },
     description: {
       en: 'Answers to common questions about LASIK, cataract surgery, glaucoma, IOL implants, and general eye health from the specialists at Abdalla Eye Clinic, Alexandria.',
@@ -467,6 +467,15 @@ function resolveRouteText({
   };
 }
 
+function resolveFallbackOgImage(lang: string, title: string) {
+  // Static illustration PNGs render cleanly on Arabic social cards without font/shaping issues.
+  if (normalizeLocale(lang) === 'ar') {
+    return DEFAULT_OG_IMAGE;
+  }
+
+  return ogImageUrl(title);
+}
+
 function createBaseMetadata({
   lang,
   path,
@@ -478,7 +487,7 @@ function createBaseMetadata({
 }: PageMetadataInput): Metadata {
   const fullTitle = appendBrand ? titleWithBrand(title, lang) : title;
   const siteName = clinicNameForLocale(lang);
-  const resolvedImage = image ?? ogImageUrl(fullTitle);
+  const resolvedImage = image ?? resolveFallbackOgImage(lang, fullTitle);
   const resolvedImageAlt = imageAlt ?? fullTitle;
 
   return {
@@ -563,7 +572,7 @@ export function createArticleMetadata({
 }): Metadata {
   const fullTitle = titleWithBrand(title, lang);
   const siteName = clinicNameForLocale(lang);
-  const resolvedImage = image ?? ogImageUrl(fullTitle);
+  const resolvedImage = image ?? resolveFallbackOgImage(lang, fullTitle);
 
   return {
     metadataBase: new URL(CANONICAL_SITE_URL),
@@ -638,8 +647,8 @@ export function createRootMetadata({
   const locale = normalizeLocale(lang);
   const title = titleWithBrand(localizedText(rootSeoText.title, locale), locale);
   const description = localizedText(rootSeoText.description, locale);
-  const image = ogImageUrl(title);
-  const imageAlt = title;
+  const image = OG_IMAGES.home.url;
+  const imageAlt = localizedText(OG_IMAGES.home.alt, locale);
 
   return {
     metadataBase: new URL(CANONICAL_SITE_URL),

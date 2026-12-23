@@ -50,6 +50,15 @@ const pageCopy = {
         ],
       },
       {
+        title: 'Analytics, Advertising & Consent',
+        body: 'We use essential browser storage (such as your theme preference and privacy choice) so the website works reliably. Optional analytics and advertising measurement tools load only after you explicitly accept them via our privacy banner, and you can change or withdraw your choice at any time from Privacy & Cookie Settings in the footer.',
+        bullets: [
+          'Optional measurement recipients (loaded only with your opt-in consent): Google Analytics, Google Ads, Meta Pixel, Vercel Analytics, Vercel Speed Insights, and—when enabled—Google Tag Manager or Microsoft Clarity',
+          'We do not send patient phone numbers, email addresses, medical services, symptoms, appointment notes, or online eye-test results to advertising platforms or enhanced-conversion tags',
+          'Appointment requests prepared through our booking page open WhatsApp directly on your device; your message is transmitted only if you choose to send it in WhatsApp (subject to WhatsApp’s privacy policy)',
+        ],
+      },
+      {
         title: 'Data Security',
         body: 'We use reasonable technical and organizational measures to protect personal information against unauthorized access, alteration, disclosure, or destruction.',
       },
@@ -91,6 +100,15 @@ const pageCopy = {
           'الاستعداد لفحوصات العين أو استشارات الليزك أو زيارات المياه البيضاء أو متابعة الجلوكوما أو فحوصات الشبكية أو علاج جفاف العين أو متابعة اختبارات النظر على الإنترنت',
           'إرسال تذكيرات بالمواعيد أو تحديثات الخدمة عند الحاجة',
           'الالتزام بالمتطلبات القانونية والطبية والإدارية المعمول بها',
+        ],
+      },
+      {
+        title: 'التحليلات والإعلانات والموافقة',
+        body: 'نستخدم تخزيناً أساسياً في المتصفح (مثل تفضيل المظهر وخيار الخصوصية) لتشغيل الموقع بشكل سليم. أما أدوات التحليلات وقياس الإعلانات الاختيارية فلا يتم تحميلها إلا بعد موافقتك الصريحة عبر شريط الخصوصية، ويمكنك تعديل اختيارك أو سحبه في أي وقت من «إعدادات الخصوصية والملفات» في أسفل الصفحة.',
+        bullets: [
+          'الجهات الاختيارية لقياس الأداء والإعلانات (تُحمَّل فقط بعد موافقتك): Google Analytics وGoogle Ads وMeta Pixel وVercel Analytics وVercel Speed Insights، وعند تفعيلها Google Tag Manager أو Microsoft Clarity',
+          'لا نرسل أرقام الهواتف أو البريد الإلكتروني أو نوع الخدمة الطبية أو الأعراض أو ملاحظات الموعد أو نتائج اختبارات النظر إلى منصات الإعلانات أو التحويلات المحسّنة',
+          'طلبات المواعيد المُعدّة عبر صفحة الحجز تفتح تطبيق واتساب مباشرة على جهازك، ولا تُرسل الرسالة إلا إذا قمت بإرسالها بنفسك عبر واتساب (وتخضع لسياسة خصوصية واتساب)',
         ],
       },
       {

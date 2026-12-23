@@ -28,7 +28,7 @@ export const DoctorsSection = async ({ locale }: SectionProps) => {
                 <div className="relative mb-4 aspect-[4/3] w-full overflow-hidden rounded-lg bg-gray-100">
                   <Image
                     src={doctor.image}
-                    alt={getDoctorImageAlt(doctor.id, doctor.name)}
+                    alt={getDoctorImageAlt(doctor.id, doctor.name, locale)}
                     fill
                     loading="lazy"
                     sizes="(min-width: 768px) 384px, calc(100vw - 72px)"

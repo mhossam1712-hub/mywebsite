@@ -146,7 +146,8 @@ export interface PaginatedResponse<T> {
 
 declare global {
   interface Window {
-    gtag: (...args: unknown[]) => void;
-    fbq: (...args: unknown[]) => void;
+    dataLayer?: unknown[];
+    gtag?: (...args: unknown[]) => void;
+    fbq?: (...args: unknown[]) => void;
   }
 }

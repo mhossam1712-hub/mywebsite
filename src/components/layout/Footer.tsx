@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { CLINIC_BRANCHES, CLINIC_INFO, NAVIGATION_ITEMS } from '@/constants';
 import { branchAreaName, branchDirectionsHref, clinicDisplayName, clinicLocation, phoneHref, whatsAppHref } from '@/lib/clinic';
 import { WhatsAppLink } from '@/components/common/WhatsAppLink';
+import { ConsentPreferencesButton } from '@/components/layout/ConsentBanner';
 import {
   allServicesLabel,
   getDedicatedServiceLinks,
@@ -50,6 +51,11 @@ export const Footer = async ({ locale }: FooterProps) => {
               <li>
                 <Link href={`/${locale}/branches`} className="text-cyan-50/70 transition-colors hover:text-white">
                   {isArabic ? 'فروع العيادة' : 'Our Branches'}
+                </Link>
+              </li>
+              <li>
+                <Link href={`/${locale}/international-patients`} className="text-cyan-50/70 transition-colors hover:text-white">
+                  {isArabic ? 'المرضى الدوليون' : 'International Patients'}
                 </Link>
               </li>
             </ul>
@@ -200,13 +206,14 @@ export const Footer = async ({ locale }: FooterProps) => {
         {/* Bottom Bar */}
         <div className="flex flex-col items-center justify-between border-t border-white/10 pt-8 text-sm text-cyan-50/70 md:flex-row">
           <p>&copy; {currentYear} {isArabic ? CLINIC_INFO.legalNameAr : CLINIC_INFO.legalName}. {t('rights')}</p>
-          <div className="flex gap-4 mt-4 md:mt-0">
+          <div className="flex flex-wrap items-center gap-4 mt-4 md:mt-0">
             <Link href={`/${locale}/privacy`} className="hover:text-white transition-colors">
               {t('privacy')}
             </Link>
             <Link href={`/${locale}/terms`} className="hover:text-white transition-colors">
               {t('terms')}
             </Link>
+            <ConsentPreferencesButton locale={locale} />
           </div>
         </div>
       </div>

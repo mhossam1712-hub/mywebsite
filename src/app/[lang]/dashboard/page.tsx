@@ -1,4 +1,4 @@
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { Button } from '@/components/common/Button';
 import { Card, CardBody, CardHeader } from '@/components/common/Card';
@@ -11,6 +11,7 @@ import {
   createBlogAdminSession,
   createCsrfToken,
   hasValidBlogAdminSession,
+  isAdminRateLimited,
   isBlogAdminConfigured,
   isBlogAuthoringEnabled,
 } from '@/lib/blog-admin-auth';
@@ -46,6 +47,16 @@ function LoginForm({ lang, error }: { lang: string; error?: string }) {
   async function login(formData: FormData) {
     'use server';
 
+    const requestHeaders = await headers();
+    const clientIp =
+      requestHeaders.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+      requestHeaders.get('x-real-ip')?.trim() ||
+      'unknown';
+
+    if (isAdminRateLimited(`dashboard-login:${clientIp}`)) {
+      redirect(dashboardPath(lang, 'rate-limited'));
+    }
+
     const password = formData.get('password');
 
     if (!isBlogAuthoringEnabled() || !isBlogAdminConfigured()) {
@@ -56,21 +67,28 @@ function LoginForm({ lang, error }: { lang: string; error?: string }) {
       redirect(dashboardPath(lang, 'invalid'));
     }
 
+    const sessionToken = createBlogAdminSession();
+    if (!sessionToken) {
+      redirect(dashboardPath(lang, 'unavailable'));
+    }
+
     const cookieStore = await cookies();
     const csrfToken = createCsrfToken();
 
-    cookieStore.set(BLOG_ADMIN_SESSION_COOKIE, createBlogAdminSession(), blogAdminCookieOptions());
+    cookieStore.set(BLOG_ADMIN_SESSION_COOKIE, sessionToken, blogAdminCookieOptions());
     cookieStore.set(BLOG_ADMIN_CSRF_COOKIE, csrfToken, blogAdminCsrfCookieOptions());
 
     redirect(dashboardPath(lang));
   }
 
   const errorMessage =
-    error === 'invalid'
-      ? 'Invalid admin password.'
-      : error === 'unavailable'
-        ? 'Admin access is not available.'
-        : '';
+    error === 'rate-limited'
+      ? 'Too many sign-in attempts. Please wait before trying again.'
+      : error === 'invalid'
+        ? 'Invalid admin password.'
+        : error === 'unavailable'
+          ? 'Admin access is not available.'
+          : '';
 
   return (
     <div className="bg-medical-50 px-4 py-16 dark:bg-gray-950">

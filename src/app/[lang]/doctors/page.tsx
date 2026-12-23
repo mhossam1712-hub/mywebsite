@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
-import { Button } from '@/components/common/Button';
 import { Card, CardBody, CardHeader } from '@/components/common/Card';
 import { MobileBottomActionBar } from '@/components/common/MobileBottomActionBar';
 import { createRouteMetadata, serializeStructuredData } from '@/lib/seo';
@@ -42,10 +41,10 @@ export default async function DoctorsPage({ params }: PageProps) {
           {doctors.map((doctor) => (
             <Card key={doctor.id} variant="elevated">
               <CardHeader>
-                <div className="relative w-full aspect-square overflow-hidden rounded-lg mb-4 bg-gray-100">
+                <div className="relative w-full aspect-square overflow-hidden rounded-lg mb-4 bg-gray-100 dark:bg-gray-800">
                   <Image
                     src={doctor.image}
-                    alt={getDoctorImageAlt(doctor.id, doctor.name)}
+                    alt={getDoctorImageAlt(doctor.id, doctor.name, lang)}
                     fill
                     loading="lazy"
                     sizes="(min-width: 768px) 384px, calc(100vw - 80px)"
@@ -53,21 +52,21 @@ export default async function DoctorsPage({ params }: PageProps) {
                   />
                 </div>
                 <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{doctor.name}</h2>
-                <p className="text-sm text-blue-600 font-medium mt-1">{doctor.specialty}</p>
+                <p className="text-sm text-cyan-700 dark:text-cyan-300 font-medium mt-1">{doctor.specialty}</p>
               </CardHeader>
               <CardBody>
                 <div className="space-y-3 text-sm mb-4">
                   {doctor.experience > 0 && (
                     <div>
-                      <p className="text-gray-600 font-semibold">{t('experience')}:</p>
+                      <p className="text-gray-600 dark:text-gray-300 font-semibold">{t('experience')}:</p>
                       <p className="text-gray-700 dark:text-gray-300">
                         {lang === 'ar' ? `${doctor.experience} سنة` : `${doctor.experience} years`}
                       </p>
                     </div>
                   )}
                   <div>
-                    <p className="text-gray-600 font-semibold">{t('languages')}:</p>
-                    <p className="text-gray-700">{doctor.languages.join(', ')}</p>
+                    <p className="text-gray-600 dark:text-gray-300 font-semibold">{t('languages')}:</p>
+                    <p className="text-gray-700 dark:text-gray-300">{doctor.languages.join(', ')}</p>
                   </div>
                   <div>
                     <p className="text-gray-600 dark:text-gray-300 font-semibold">
@@ -75,13 +74,14 @@ export default async function DoctorsPage({ params }: PageProps) {
                     </p>
                     <p className="text-gray-700 dark:text-gray-300 text-xs">{doctor.qualification}</p>
                   </div>
-                  <p className="text-gray-700 italic pt-2">{doctor.bio}</p>
+                  <p className="text-gray-700 dark:text-gray-300 italic pt-2">{doctor.bio}</p>
                 </div>
 
-                <Link href={`/${lang}/appointments`} className="block">
-                  <Button fullWidth size="sm">
-                    {lang === 'ar' ? 'احجز مع الطبيب' : `Book with ${doctor.name.split(' ')[0]}`}
-                  </Button>
+                <Link
+                  href={`/${lang}/appointments`}
+                  className="inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-cyan-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-cyan-800 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:ring-offset-2 dark:bg-cyan-600 dark:hover:bg-cyan-500 dark:focus:ring-offset-gray-950"
+                >
+                  {lang === 'ar' ? 'احجز مع الطبيب' : `Book with ${doctor.name.split(' ')[0]}`}
                 </Link>
               </CardBody>
             </Card>

@@ -5,6 +5,28 @@ export const BLOG_ADMIN_SESSION_COOKIE = 'abdalla_blog_admin';
 export const BLOG_ADMIN_CSRF_COOKIE = 'abdalla_blog_csrf';
 
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 12;
+const ADMIN_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
+const ADMIN_RATE_LIMIT_MAX_ATTEMPTS = 10;
+const adminRateLimitStore = new Map<string, { count: number; resetAt: number }>();
+
+export function isAdminRateLimited(clientIdentifier: string): boolean {
+  const now = Date.now();
+  for (const [key, bucket] of adminRateLimitStore) {
+    if (bucket.resetAt <= now) adminRateLimitStore.delete(key);
+  }
+
+  const current = adminRateLimitStore.get(clientIdentifier);
+  if (!current || current.resetAt <= now) {
+    adminRateLimitStore.set(clientIdentifier, {
+      count: 1,
+      resetAt: now + ADMIN_RATE_LIMIT_WINDOW_MS,
+    });
+    return false;
+  }
+
+  current.count += 1;
+  return current.count > ADMIN_RATE_LIMIT_MAX_ATTEMPTS;
+}
 
 type CookieReader = {
   get(name: string): { value: string } | undefined;
@@ -24,6 +46,11 @@ export interface AdminAuthResult {
 }
 
 export function isBlogAuthoringEnabled() {
+  // Vercel serverless filesystem is read-only and MDX articles require a build + Arabic translation.
+  if (process.env.VERCEL === '1' || process.env.VERCEL === 'true') {
+    return false;
+  }
+
   if (process.env.NODE_ENV === 'production') {
     return process.env.BLOG_AUTHORING_ENABLED === 'true';
   }
@@ -40,7 +67,9 @@ function getAdminApiToken() {
 }
 
 function getSigningSecret() {
-  return process.env.BLOG_ADMIN_SESSION_SECRET || getAdminPassword();
+  // Require an independent session signing secret (never derive cookie HMAC from the login password).
+  const secret = process.env.BLOG_ADMIN_SESSION_SECRET?.trim() ?? '';
+  return secret.length >= 16 ? secret : '';
 }
 
 function safeEqual(a: string, b: string) {
@@ -69,7 +98,7 @@ export function authenticateBlogAdminPassword(password: unknown) {
 }
 
 export function isBlogAdminConfigured() {
-  return Boolean(getAdminPassword());
+  return Boolean(getAdminPassword() && getSigningSecret());
 }
 
 export function createBlogAdminSession() {

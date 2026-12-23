@@ -11,8 +11,11 @@ import { Input, Select, Textarea } from '@/components/common/Input';
 import { ServiceIcon } from '@/components/common/ServiceIcon';
 import { CLINIC_BRANCHES, CLINIC_INFO } from '@/constants';
 import { branchDirectionsHref, branchDisplayName, phoneHref, whatsAppHref } from '@/lib/clinic';
-import { trackEvent } from '@/lib/meta-pixel';
-import { trackWhatsAppConversion } from '@/lib/google-ads-conversion';
+import {
+  trackContactInquirySubmitted,
+  trackPhoneIntent,
+  trackWhatsAppIntent,
+} from '@/lib/analytics';
 import {
   getDedicatedServiceLinks,
   serviceDetailsLabel,
@@ -58,6 +61,7 @@ export default function ContactClient({ locale }: ContactClientProps) {
     const response = await contactService.sendContactForm(data);
 
     if (response.success) {
+      trackContactInquirySubmitted();
       setSubmitStatus({
         type: 'success',
         message: t('contact.success'),
@@ -66,7 +70,7 @@ export default function ContactClient({ locale }: ContactClientProps) {
     } else {
       setSubmitStatus({
         type: 'error',
-        message: t('contact.error'),
+        message: response.error || t('contact.error'),
       });
     }
   };
@@ -88,7 +92,7 @@ export default function ContactClient({ locale }: ContactClientProps) {
                   <p className="text-sm font-semibold text-gray-600 dark:text-gray-300">
                     {isArabic ? 'واتساب' : 'WhatsApp'}
                   </p>
-                  <a href={whatsappUrl ?? `mailto:${CLINIC_INFO.email}`} target="_blank" rel="noopener noreferrer" className="text-lg font-semibold text-blue-600 hover:underline" onClick={() => { trackEvent('Contact'); trackWhatsAppConversion(); }}>
+                  <a href={whatsappUrl ?? `mailto:${CLINIC_INFO.email}`} target="_blank" rel="noopener noreferrer" className="text-lg font-semibold text-blue-600 hover:underline" onClick={() => trackWhatsAppIntent('contact_card')}>
                     {CLINIC_INFO.phone}
                   </a>
                 </div>
@@ -97,7 +101,7 @@ export default function ContactClient({ locale }: ContactClientProps) {
                     <p className="text-sm font-semibold text-gray-600 dark:text-gray-300">
                       {branchDisplayName(branch, locale)}
                     </p>
-                    <a href={`tel:${phoneHref(branch.phone)}`} className="text-lg font-semibold text-blue-600 hover:underline" onClick={() => trackEvent('Contact')}>
+                    <a href={`tel:${phoneHref(branch.phone)}`} className="text-lg font-semibold text-blue-600 hover:underline" onClick={() => trackPhoneIntent('contact_card')}>
                       {branch.phone}
                     </a>
                   </div>

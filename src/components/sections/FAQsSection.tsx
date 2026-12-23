@@ -1,12 +1,12 @@
-'use client';
-
-import { useTranslations } from 'next-intl';
-import { useLocale } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 import { getLocalizedFaqs, getSectionText } from '@/utils/localized-content';
 
-export const FAQsSection = () => {
-  const t = useTranslations('faqs');
-  const locale = useLocale();
+type FAQsSectionProps = {
+  locale: string;
+};
+
+export const FAQsSection = async ({ locale }: FAQsSectionProps) => {
+  const t = await getTranslations({ locale, namespace: 'faqs' });
   const faqs = getLocalizedFaqs(locale);
   const isArabic = locale === 'ar';
   const categoryLabels: Record<string, string> = isArabic

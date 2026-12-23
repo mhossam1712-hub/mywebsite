@@ -5,9 +5,8 @@ import { getMessages, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { ReactNode } from 'react';
 import { Analytics } from '@/components/layout/Analytics';
+import { ConsentBanner } from '@/components/layout/ConsentBanner';
 import { MetaPixel } from '@/components/layout/MetaPixel';
-import { Analytics as VercelAnalytics } from '@vercel/analytics/next';
-import { SpeedInsights } from '@vercel/speed-insights/next';
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { Footer } from '@/components/layout/Footer';
 import { Header } from '@/components/layout/Header';
@@ -22,15 +21,20 @@ import {
 import { getDirection } from '@/utils';
 import '../../styles/globals.css';
 
+// Disable unconditional layout-level preload so English pages do not preload Arabic
+// Cairo font chunks and Arabic pages do not preload Inter; the active locale's font
+// still loads immediately via its CSS variable on <html> with font-display: swap.
 const inter = Inter({
   subsets: ['latin'],
   display: 'swap',
+  preload: false,
   variable: '--font-inter',
 });
 
 const cairo = Cairo({
   subsets: ['arabic', 'latin'],
   display: 'swap',
+  preload: false,
   variable: '--font-arabic',
 });
 
@@ -94,10 +98,16 @@ export default async function RootLayout({
   setRequestLocale(lang);
 
   const messages = await getMessages();
+  // Only serialize namespaces needed by Client Components (forms & shared inputs) to keep HTML lean.
+  const clientMessages = {
+    appointment: messages.appointment,
+    contact: messages.contact,
+    validation: messages.validation,
+    common: messages.common,
+  };
   const direction = getDirection(lang);
   const structuredData = buildMedicalClinicSchema(lang, siteUrl);
-
-  const clarityId = process.env.NEXT_PUBLIC_MICROSOFT_CLARITY_ID;
+  const localeFontClass = lang === 'ar' ? cairo.variable : inter.variable;
 
   return (
     <html
@@ -105,19 +115,16 @@ export default async function RootLayout({
       dir={direction}
       suppressHydrationWarning
       data-scroll-behavior="smooth"
-      className={`${inter.variable} ${cairo.variable}`}
+      className={localeFontClass}
     >
       <head>
         {/* Blocking theme script — runs before React so no dark-mode flash */}
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <meta httpEquiv="content-language" content={lang} />
-        {/* next/font handles its own font loading — no Google Fonts preconnect needed */}
-        <link rel="preconnect" href="https://www.googletagmanager.com" />
-        {clarityId && <link rel="preconnect" href="https://www.clarity.ms" />}
       </head>
       <body className="bg-medical-50 text-slate-900 antialiased transition-colors duration-300 dark:bg-gray-950 dark:text-gray-100">
         <ThemeProvider>
-          <NextIntlClientProvider messages={messages} locale={lang}>
+          <NextIntlClientProvider messages={clientMessages} locale={lang}>
             <script
               type="application/ld+json"
               dangerouslySetInnerHTML={{ __html: serializeStructuredData(structuredData) }}
@@ -126,12 +133,11 @@ export default async function RootLayout({
             <Breadcrumbs />
             <main className="min-h-screen">{children}</main>
             <Footer locale={lang} />
+            <ConsentBanner locale={lang} />
           </NextIntlClientProvider>
         </ThemeProvider>
         <Analytics />
         <MetaPixel />
-        <VercelAnalytics />
-        <SpeedInsights />
       </body>
     </html>
   );

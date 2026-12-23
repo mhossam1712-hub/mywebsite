@@ -115,9 +115,22 @@ const nextConfig = {
         ],
       },
       {
+        source: '/:lang(en|ar)/dashboard/:path*',
+        headers: [
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+        ],
+      },
+      {
+        source: '/:lang(en|ar)/dashboard',
+        headers: [
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+        ],
+      },
+      {
+        // Public /assets/* paths are not content-hashed; avoid immutable 1-year caching so replaced images refresh cleanly.
         source: '/assets/(.*)',
         headers: [
-          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+          { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
         ],
       },
     ];

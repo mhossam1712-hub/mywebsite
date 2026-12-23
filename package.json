@@ -14,21 +14,22 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "postbuild": "npx tsx scripts/request-indexing.ts",
+    "indexnow:submit": "tsx scripts/request-indexing.ts --confirm",
     "start": "next start",
     "lint": "eslint .",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "test:regression": "tsx scripts/regression-tests.ts"
   },
   "dependencies": {
     "@mdx-js/loader": "^3.1.1",
     "@mdx-js/react": "^3.1.1",
-    "@next/mdx": "^16.2.4",
+    "@next/mdx": "^16.5.3",
     "@vercel/analytics": "^1.5.0",
     "@vercel/speed-insights": "^1.2.0",
-    "next": "^16.2.4",
+    "next": "^16.5.3",
     "next-intl": "^4.9.1",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "react-hook-form": "^7.50.0",
     "tailwindcss": "^3.4.19"
   },
@@ -36,15 +37,23 @@
     "@tailwindcss/forms": "^0.5.7",
     "@tailwindcss/typography": "^0.5.13",
     "@types/node": "^20.10.0",
-    "@types/react": "^18.2.0",
-    "@types/react-dom": "^18.2.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.4.16",
     "eslint": "^9.39.4",
-    "eslint-config-next": "^16.2.4",
-    "postcss": "8.5.10",
+    "eslint-config-next": "^16.5.3",
+    "postcss": "^8.5.35",
+    "tsx": "^4.23.16",
     "typescript": "^5.3.0"
   },
   "overrides": {
-    "postcss": "8.5.10"
+    "postcss": "^8.5.35"
+  },
+  "allowScripts": {
+    "@parcel/watcher@2.5.6": true,
+    "fsevents@2.3.3": true,
+    "@swc/core@1.15.30": true,
+    "sharp@0.34.5": true,
+    "unrs-resolver@1.11.1": true
   }
 }

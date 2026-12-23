@@ -13,6 +13,7 @@ import {
   createRouteMetadata,
   normalizeLocale,
   serializeStructuredData,
+  SERVICE_OG_IMAGES,
 } from '@/lib/seo';
 import type { FAQ } from '@/types';
 
@@ -235,6 +236,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     path,
     title: seoText.title,
     description: seoText.description,
+    image: SERVICE_OG_IMAGES.dryEye.url,
+    imageAlt: SERVICE_OG_IMAGES.dryEye.alt,
   });
 }
 

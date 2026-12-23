@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
-import { Button } from '@/components/common/Button';
 import { Card, CardBody, CardHeader } from '@/components/common/Card';
 import { MobileBottomActionBar } from '@/components/common/MobileBottomActionBar';
 import { ServiceIcon } from '@/components/common/ServiceIcon';
@@ -181,8 +180,11 @@ export default async function ServicesPage({ params }: PageProps) {
                   >
                     {learnMoreLabel}
                   </Link>
-                  <Link href={`/${lang}/appointments?serviceId=${encodeURIComponent(service.id)}`} className="block">
-                    <Button fullWidth>{t('book_this_service')}</Button>
+                  <Link
+                    href={`/${lang}/appointments?serviceId=${encodeURIComponent(service.id)}`}
+                    className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-cyan-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-cyan-800 focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:ring-offset-2 dark:bg-cyan-600 dark:hover:bg-cyan-500 dark:focus:ring-offset-gray-950"
+                  >
+                    {t('book_this_service')}
                   </Link>
                 </div>
               </CardBody>

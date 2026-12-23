@@ -13,5 +13,5 @@ export { Breadcrumbs } from './layout/Breadcrumbs';
 export { HeroSection } from './sections/HeroSection';
 export { ServicesSection } from './sections/ServicesSection';
 export { DoctorsSection } from './sections/DoctorsSection';
-export { TestimonialsSection } from './sections/TestimonialsSection';
+export { HomepageReviewsSection } from './sections/HomepageReviewsSection';
 export { FAQsSection } from './sections/FAQsSection';

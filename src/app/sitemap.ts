@@ -26,39 +26,47 @@ const monthlyPagePaths = new Set([
   '/branches',
   '/branches/smouha',
   '/branches/raml-station',
+  '/privacy',
+  '/terms',
 ]);
 
-// Privacy and terms are blocked in robots.txt — excluded from sitemap to avoid conflict.
-const mainPagePaths = [
-  '',
-  '/services',
-  '/services/lasik',
-  '/services/cataract-surgery',
-  '/services/glaucoma',
-  '/services/retina',
-  '/services/dry-eye',
-  '/services/online-eye-tests',
-  '/services/smile',
-  '/services/keratoconus-corneal-surgery',
-  '/services/vitrectomy',
-  '/services/oculoplastics',
-  '/international-patients',
-  '/doctors',
-  '/eye-tests',
-  '/about',
-  '/blog',
-  '/contact',
-  '/appointments',
-  '/faqs',
-  '/branches',
-  '/branches/smouha',
-  '/branches/raml-station',
-] as const;
+// Truthful per-route last content-revision dates (YYYY-MM-DD).
+// Update a route's date only when its visible content or structured data materially changes.
+const mainPageRevisionDates: Record<string, string> = {
+  '': '2026-12-23',
+  '/services': '2026-12-23',
+  '/services/lasik': '2026-12-23',
+  '/services/cataract-surgery': '2026-12-23',
+  '/services/glaucoma': '2026-12-23',
+  '/services/retina': '2026-12-23',
+  '/services/dry-eye': '2026-12-23',
+  '/services/online-eye-tests': '2026-06-05',
+  '/services/smile': '2026-12-23',
+  '/services/keratoconus-corneal-surgery': '2026-12-23',
+  '/services/vitrectomy': '2026-12-23',
+  '/services/oculoplastics': '2026-12-23',
+  '/international-patients': '2026-12-23',
+  '/doctors': '2026-12-23',
+  '/eye-tests': '2026-12-23',
+  '/about': '2026-12-23',
+  '/blog': '2026-12-23',
+  '/contact': '2026-12-23',
+  '/appointments': '2026-12-23',
+  '/faqs': '2026-12-23',
+  '/branches': '2026-12-23',
+  '/branches/smouha': '2026-12-23',
+  '/branches/raml-station': '2026-12-23',
+  '/privacy': '2026-12-23',
+  '/terms': '2026-06-05',
+};
+
+const mainPagePaths = Object.keys(mainPageRevisionDates);
 
 const mainPages: SitemapPage[] = mainPagePaths.map((path) => ({
   path,
   changeFrequency: monthlyPagePaths.has(path) ? monthlyChangeFrequency : mainPageChangeFrequency,
-  priority: mainPagePriority,
+  priority: path === '/privacy' || path === '/terms' ? 0.3 : mainPagePriority,
+  lastModified: new Date(mainPageRevisionDates[path]),
 }));
 
 function localizedUrl(locale: (typeof locales)[number], path: string) {
@@ -74,11 +82,9 @@ function languageAlternates(path: string) {
 }
 
 function localizedEntries(page: SitemapPage): MetadataRoute.Sitemap {
-  const lastModified = page.lastModified ?? new Date();
-
   return locales.map((locale) => ({
     url: localizedUrl(locale, page.path),
-    lastModified,
+    ...(page.lastModified ? { lastModified: page.lastModified } : {}),
     changeFrequency: page.changeFrequency,
     priority: page.priority,
     alternates: {

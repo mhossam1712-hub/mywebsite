@@ -3,8 +3,9 @@ import Link from 'next/link';
 import { Card, CardBody } from '@/components/common/Card';
 import { MobileBottomActionBar } from '@/components/common/MobileBottomActionBar';
 import { ServiceIcon } from '@/components/common/ServiceIcon';
-import { CLINIC_BRANCHES } from '@/constants';
-import { branchAreaName } from '@/lib/clinic';
+import { WhatsAppLink } from '@/components/common/WhatsAppLink';
+import { CLINIC_BRANCHES, CLINIC_INFO } from '@/constants';
+import { branchAreaName, whatsAppHref } from '@/lib/clinic';
 import { getSiteUrl } from '@/lib/site-url';
 import {
   absoluteUrl,
@@ -252,12 +253,20 @@ export default async function KeratoconusCornealSurgeryPage({ params }: PageProp
             <p className={`mt-3 leading-7 text-gray-700 dark:text-gray-300 ${isArabic ? 'text-right' : 'text-left'}`}>
               {copy.internationalText}
             </p>
-            <div className={`mt-5 flex ${isArabic ? 'justify-end' : ''}`}>
-              <Link
-                href={`/${locale}/contact`}
-                className="inline-flex min-h-12 items-center justify-center rounded-lg bg-cyan-700 px-5 py-3 font-bold text-white shadow-sm transition-colors hover:bg-cyan-800"
+            <div className={`mt-5 flex flex-wrap gap-3 ${isArabic ? 'justify-end' : ''}`}>
+              <WhatsAppLink
+                href={whatsAppHref() ?? `mailto:${CLINIC_INFO.email}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-12 items-center justify-center rounded-lg bg-emerald-600 px-5 py-3 font-bold text-white shadow-sm transition-colors hover:bg-emerald-700"
               >
                 {copy.whatsapp}
+              </WhatsAppLink>
+              <Link
+                href={`/${locale}/international-patients`}
+                className="inline-flex min-h-12 items-center justify-center rounded-lg border border-cyan-200 bg-white px-5 py-3 font-bold text-cyan-900 shadow-sm transition-colors hover:bg-cyan-50 dark:border-cyan-800 dark:bg-cyan-950/50 dark:text-cyan-50 dark:hover:bg-cyan-900"
+              >
+                {isArabic ? 'دليل المرضى الدوليين' : 'International Patients Guide'}
               </Link>
             </div>
           </section>

@@ -9,6 +9,7 @@ import {
   canonicalUrl,
   createRouteMetadata,
   normalizeLocale,
+  OG_IMAGES,
   ogImageUrl,
   serializeStructuredData,
 } from '@/lib/seo';
@@ -39,6 +40,8 @@ export async function generateMetadata({ params }: BlogIndexPageProps): Promise<
     path,
     title: seoText.title,
     description: seoText.description,
+    image: OG_IMAGES.blog.url,
+    imageAlt: OG_IMAGES.blog.alt,
   });
 }
 

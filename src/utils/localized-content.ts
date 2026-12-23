@@ -69,7 +69,7 @@ export const sectionText = {
   doctorsEyebrow: { en: 'Trusted Specialists', ar: 'أطباء موثوقون' },
   faqsEyebrow: { en: 'Clear Answers', ar: 'إجابات واضحة' },
   testimonialsEyebrow: { en: 'Patient Stories', ar: 'قصص المرضى' },
-  heroBadge: { en: 'Abdalla Eye Clinic', ar: 'عيادة عبد الله للعيون' },
+  heroBadge: { en: 'Abdalla Eye Clinic · Your Vision, Our Priority', ar: 'عيادة عبد الله للعيون · رؤيتك أولويتنا' },
   heroImageEyebrow: { en: 'Advanced Eye Exam', ar: 'فحص عيون متقدم' },
   heroImageCaption: { en: 'Clear diagnostics, calmer visits.', ar: 'تشخيص أوضح وزيارات أكثر راحة.' },
   featureCards: {
@@ -84,95 +84,25 @@ export const sectionText = {
       { title: 'المريض أولاً', description: 'رعاية شخصية لزيارة مريحة وواضحة.' },
     ],
   },
+  // Only real, explicitly patient-permissioned testimonials may be added here.
+  // Illustrative/sample testimonials are intentionally omitted.
   testimonials: {
-    en: [
-      {
-        id: 1,
-        name: 'Ahmed Hassan',
-        rating: 5,
-        content: 'Excellent service and professional doctors. My vision has improved significantly after LASIK.',
-        service: 'LASIK Surgery',
-      },
-      {
-        id: 2,
-        name: 'Fatima Al-Mazrouei',
-        rating: 5,
-        content: 'Very caring and attentive staff. The clinic is clean and modern with the latest technology.',
-        service: 'Cataract Surgery',
-      },
-      {
-        id: 3,
-        name: 'Mohammed Al-Mansouri',
-        rating: 5,
-        content: "Best eye clinic I've ever visited. The doctors really took time to explain everything.",
-        service: 'Comprehensive Eye Exam',
-      },
-      {
-        id: 4,
-        name: 'Mona Youssef',
-        rating: 5,
-        content: 'The appointment was organized and calm. I felt listened to from the exam through the treatment plan.',
-        service: 'Dry Eye Treatment',
-      },
-      {
-        id: 5,
-        name: 'Karim Samir',
-        rating: 5,
-        content: 'Clear explanations, modern equipment, and excellent follow-up after my procedure. Highly recommended.',
-        service: 'Retinal Treatment',
-      },
-      {
-        id: 6,
-        name: 'Sara Adel',
-        rating: 5,
-        content: 'My child was nervous before the visit, but the team made the exam easy and reassuring.',
-        service: 'Pediatric Eye Care',
-      },
-    ],
-    ar: [
-      {
-        id: 1,
-        name: 'أحمد حسن',
-        rating: 5,
-        content: 'خدمة ممتازة وأطباء محترفون. تحسن نظري بشكل واضح بعد الليزك.',
-        service: 'جراحة الليزك',
-      },
-      {
-        id: 2,
-        name: 'فاطمة المزروعي',
-        rating: 5,
-        content: 'الفريق متعاون جداً والعيادة نظيفة وحديثة وتستخدم أجهزة متطورة.',
-        service: 'جراحة المياه البيضاء',
-      },
-      {
-        id: 3,
-        name: 'محمد المنصوري',
-        rating: 5,
-        content: 'أفضل عيادة عيون زرتها. الطبيب شرح لي كل خطوة بهدوء واهتمام.',
-        service: 'فحص العيون الشامل',
-      },
-      {
-        id: 4,
-        name: 'منى يوسف',
-        rating: 5,
-        content: 'الموعد كان منظماً وهادئاً، وشعرت أن الطبيب استمع لي جيداً من الفحص حتى خطة العلاج.',
-        service: 'علاج جفاف العين',
-      },
-      {
-        id: 5,
-        name: 'كريم سمير',
-        rating: 5,
-        content: 'شرح واضح وأجهزة حديثة ومتابعة ممتازة بعد الإجراء. أنصح بالعيادة جداً.',
-        service: 'علاج الشبكية',
-      },
-      {
-        id: 6,
-        name: 'سارة عادل',
-        rating: 5,
-        content: 'كان طفلي متوتراً قبل الزيارة، لكن الفريق جعل الفحص سهلاً ومطمئناً.',
-        service: 'رعاية عيون الأطفال',
-      },
-    ],
+    en: [] as Array<{
+      id: number;
+      name: string;
+      rating: number;
+      content: string;
+      service: string;
+      permissioned: true;
+    }>,
+    ar: [] as Array<{
+      id: number;
+      name: string;
+      rating: number;
+      content: string;
+      service: string;
+      permissioned: true;
+    }>,
   },
 };
 
@@ -202,11 +132,16 @@ export function getLocalizedDoctors(locale: LocaleLike) {
   }));
 }
 
-export function getDoctorImageAlt(doctorId: string, fallbackName: string) {
-  const doctorImageAlt = {
-    'dr-1': 'Prof. Ahmed Hossam Abdalla, Professor of Ophthalmology at Abdalla Eye Clinic Alexandria',
-    'dr-2': 'Dr. Mohamed Hossam Abdalla, Ophthalmologist at Abdalla Eye Clinic Alexandria',
-  } as const;
+export function getDoctorImageAlt(doctorId: string, fallbackName: string, locale: LocaleLike = 'en') {
+  const doctorImageAlt = isArabic(locale)
+    ? ({
+        'dr-1': 'أ.د. أحمد حسام عبد الله، أستاذ طب وجراحة العيون في عيادة عبد الله للعيون بالإسكندرية',
+        'dr-2': 'د. محمد حسام عبد الله، طبيب عيون في عيادة عبد الله للعيون بالإسكندرية',
+      } as const)
+    : ({
+        'dr-1': 'Prof. Ahmed Hossam Abdalla, Professor of Ophthalmology at Abdalla Eye Clinic Alexandria',
+        'dr-2': 'Dr. Mohamed Hossam Abdalla, Ophthalmologist at Abdalla Eye Clinic Alexandria',
+      } as const);
 
   return doctorImageAlt[doctorId as keyof typeof doctorImageAlt] ?? fallbackName;
 }

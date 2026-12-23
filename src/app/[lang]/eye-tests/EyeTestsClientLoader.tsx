@@ -4,16 +4,17 @@ import dynamic from 'next/dynamic';
 
 function EyeTestsSkeleton() {
   return (
-    <div className="animate-pulse bg-gray-50 py-12 dark:bg-gray-900 md:py-24">
-      <div className="mx-auto max-w-4xl px-4">
-        <div className="mb-4 h-5 w-40 rounded bg-gray-200 dark:bg-gray-800" />
-        <div className="mb-3 h-9 w-2/3 rounded bg-gray-200 dark:bg-gray-800" />
-        <div className="mb-10 h-5 w-full max-w-xl rounded bg-gray-200 dark:bg-gray-800" />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="h-28 rounded-2xl bg-gray-200 dark:bg-gray-800" />
-          ))}
+    <div className="mx-auto max-w-7xl animate-pulse px-4 py-8 md:py-12">
+      <div className="grid gap-6 lg:grid-cols-[1fr_25rem]">
+        <div className="rounded-lg border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+          <div className="mb-6 grid grid-cols-2 gap-2 md:grid-cols-5">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="h-12 rounded-lg bg-slate-200 dark:bg-slate-800" />
+            ))}
+          </div>
+          <div className="h-72 rounded-lg bg-slate-100 dark:bg-slate-800/70" />
         </div>
+        <div className="h-72 rounded-lg bg-slate-200/70 dark:bg-slate-800/70" />
       </div>
     </div>
   );

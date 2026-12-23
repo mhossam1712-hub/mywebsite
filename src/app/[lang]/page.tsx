@@ -2,11 +2,10 @@ import type { Metadata } from 'next';
 import { HeroSection } from '@/components/sections/HeroSection';
 import { ServicesSection } from '@/components/sections/ServicesSection';
 import { DoctorsSection } from '@/components/sections/DoctorsSection';
-import { TestimonialsSection } from '@/components/sections/TestimonialsSection';
 import { WhyChooseSection } from '@/components/sections/WhyChooseSection';
 import { HomepageReviewsSection } from '@/components/sections/HomepageReviewsSection';
 import { LocationsSection } from '@/components/sections/LocationsSection';
-import { createRouteMetadata } from '@/lib/seo';
+import { createRouteMetadata, OG_IMAGES } from '@/lib/seo';
 
 type PageProps = {
   params: Promise<{ lang: string }>;
@@ -15,7 +14,13 @@ type PageProps = {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { lang } = await params;
 
-  return createRouteMetadata({ lang, path: '', route: 'home' });
+  return createRouteMetadata({
+    lang,
+    path: '',
+    route: 'home',
+    image: OG_IMAGES.home.url,
+    imageAlt: OG_IMAGES.home.alt,
+  });
 }
 
 export default async function HomePage({ params }: PageProps) {
@@ -26,7 +31,6 @@ export default async function HomePage({ params }: PageProps) {
       <HeroSection locale={lang} />
       <ServicesSection locale={lang} />
       <DoctorsSection locale={lang} />
-      <TestimonialsSection locale={lang} />
       <WhyChooseSection locale={lang} />
       <HomepageReviewsSection locale={lang} />
       <LocationsSection locale={lang} />

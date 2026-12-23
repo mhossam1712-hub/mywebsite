@@ -1,4 +1,14 @@
+'use client';
+
 import Script from 'next/script';
+import { useSyncExternalStore } from 'react';
+import { Analytics as VercelAnalytics } from '@vercel/analytics/next';
+import { SpeedInsights } from '@vercel/speed-insights/next';
+import {
+  getConsentSnapshot,
+  getServerConsentSnapshot,
+  subscribeConsent,
+} from '@/lib/consent';
 
 const gaMeasurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || 'G-93E9P6WSJT';
 const googleAdsId = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID || 'AW-18201356226';
@@ -7,10 +17,23 @@ const gtmId = process.env.NEXT_PUBLIC_GTM_ID;
 const clarityId = process.env.NEXT_PUBLIC_MICROSOFT_CLARITY_ID;
 
 export function Analytics() {
+  const consent = useSyncExternalStore(
+    subscribeConsent,
+    getConsentSnapshot,
+    getServerConsentSnapshot
+  );
+
+  const analyticsAllowed = consent?.analytics === true;
+  const adsAllowed = consent?.advertising === true;
+
+  if (!analyticsAllowed) {
+    return null;
+  }
+
   return (
     <>
       {gtmId && (
-        <Script id="google-tag-manager" strategy="lazyOnload">
+        <Script id="google-tag-manager" strategy="afterInteractive">
           {`
             (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
             new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
@@ -21,26 +44,38 @@ export function Analytics() {
         </Script>
       )}
 
-      {googleTagId && (
+      {/* Load direct gtag only when GTM is not configured to prevent duplicate pageviews & script bloat */}
+      {!gtmId && googleTagId && (
         <>
           <Script
             src={`https://www.googletagmanager.com/gtag/js?id=${googleTagId}`}
-            strategy="lazyOnload"
+            strategy="afterInteractive"
           />
-          <Script id="google-gtag" strategy="lazyOnload">
+          <Script id="google-gtag" strategy="afterInteractive">
             {`
               window.dataLayer = window.dataLayer || [];
               function gtag(){dataLayer.push(arguments);}
+              window.gtag = window.gtag || gtag;
               gtag('js', new Date());
+              gtag('set', 'allow_google_signals', false);
+              gtag('set', 'allow_ad_personalization_signals', false);
               ${
                 gaMeasurementId
                   ? `gtag('config', '${gaMeasurementId}', {
                 anonymize_ip: true,
-                send_page_view: true
+                send_page_view: true,
+                allow_google_signals: false,
+                allow_ad_personalization_signals: false
               });`
                   : ''
               }
-              ${googleAdsId ? `gtag('config', '${googleAdsId}');` : ''}
+              ${
+                adsAllowed && googleAdsId
+                  ? `gtag('config', '${googleAdsId}', {
+                allow_enhanced_conversions: false
+              });`
+                  : ''
+              }
             `}
           </Script>
         </>
@@ -57,6 +92,8 @@ export function Analytics() {
           `}
         </Script>
       )}
+      <VercelAnalytics />
+      <SpeedInsights />
     </>
   );
 }

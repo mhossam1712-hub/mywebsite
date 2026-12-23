@@ -186,51 +186,189 @@ export function hasHoneypotValue(payload: LeadPayload) {
   return honeypotFields.some((field) => requiredString(payload[field]));
 }
 
-export async function saveLead(source: string, payload: LeadPayload) {
+export class LeadDeliveryError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status = 502) {
+    super(message);
+    this.name = 'LeadDeliveryError';
+    this.status = status;
+  }
+}
+
+export interface SaveLeadOptions {
+  webhookUrl?: string;
+  webhookSecret?: string;
+  requireDurableWebhook?: boolean;
+  maxAttempts?: number;
+  baseBackoffMs?: number;
+  timeoutMs?: number;
+  fetchImpl?: typeof fetch;
+}
+
+function isProductionRuntime(): boolean {
+  return (
+    process.env.NODE_ENV === 'production' ||
+    process.env.VERCEL === '1' ||
+    process.env.VERCEL === 'true'
+  );
+}
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function forwardLeadWithRetry(
+  lead: LeadPayload,
+  leadId: string,
+  source: string,
+  options: {
+    webhookUrl: string;
+    webhookSecret?: string;
+    maxAttempts: number;
+    baseBackoffMs: number;
+    timeoutMs: number;
+    fetchImpl: typeof fetch;
+  }
+): Promise<void> {
+  const { webhookUrl, webhookSecret, maxAttempts, baseBackoffMs, timeoutMs, fetchImpl } = options;
+  let lastError = 'Lead delivery failed';
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        'X-Idempotency-Key': leadId,
+        'X-Lead-Source': source,
+      };
+      if (webhookSecret) {
+        headers.Authorization = `Bearer ${webhookSecret}`;
+      }
+
+      const response = await fetchImpl(webhookUrl, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(lead),
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+
+      if (response.ok) {
+        return;
+      }
+
+      lastError = `Webhook returned HTTP ${response.status}`;
+
+      // Do not retry permanent 4xx client errors (except 429 rate-limit).
+      if (response.status >= 400 && response.status < 500 && response.status !== 429) {
+        break;
+      }
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : 'Network error';
+    }
+
+    if (attempt < maxAttempts) {
+      await sleep(baseBackoffMs * 2 ** (attempt - 1));
+    }
+  }
+
+  console.error('Clinic lead delivery failed:', {
+    leadId,
+    source,
+    reason: lastError,
+  });
+
+  throw new LeadDeliveryError(
+    'We could not deliver your request right now. Please call or message the clinic on WhatsApp directly.',
+    502
+  );
+}
+
+/**
+ * Persists/forwards a whitelisted lead payload durably.
+ * - System metadata (id, source, submittedAt) is always written last and cannot be overwritten.
+ * - In production (or whenever LEADS_WEBHOOK_URL is configured), delivery MUST receive a 2xx
+ *   acceptance from the durable webhook; missing configuration or non-2xx/network failure throws
+ *   LeadDeliveryError instead of silently returning 200.
+ * - Never logs patient PII or health details.
+ */
+export async function saveLead(
+  source: string,
+  whitelistedPayload: LeadPayload,
+  options: SaveLeadOptions = {}
+): Promise<{ leadId: string; submittedAt: string }> {
   const leadId = randomUUID();
   const submittedAt = new Date().toISOString();
-  const lead = {
+
+  // Strip any system keys defensively and assign server-generated metadata last.
+  const sanitized: LeadPayload = {};
+  for (const [key, value] of Object.entries(whitelistedPayload)) {
+    if (key === 'id' || key === 'source' || key === 'submittedAt') continue;
+    if (value !== undefined) {
+      sanitized[key] = value;
+    }
+  }
+
+  const lead: LeadPayload = {
+    ...sanitized,
     id: leadId,
     source,
     submittedAt,
-    ...payload,
   };
-  // Vercel's /tmp filesystem is ephemeral and may be cleared between invocations or deployments.
-  // Treat this JSONL file as a temporary fallback/audit buffer, not as a durable CRM or medical record store.
-  const leadDirectory =
-    process.env.LEADS_FILE_DIR ||
-    (process.env.VERCEL ? '/tmp/abdalla-eye-clinic-leads' : path.join(process.cwd(), 'data'));
+
+  const webhookUrl = (options.webhookUrl ?? process.env.LEADS_WEBHOOK_URL ?? '').trim();
+  const webhookSecret = (options.webhookSecret ?? process.env.LEADS_WEBHOOK_SECRET ?? '').trim() || undefined;
+  const requireDurableWebhook = options.requireDurableWebhook ?? isProductionRuntime();
+
+  if (webhookUrl) {
+    await forwardLeadWithRetry(lead, leadId, source, {
+      webhookUrl,
+      webhookSecret,
+      maxAttempts: options.maxAttempts ?? 3,
+      baseBackoffMs: options.baseBackoffMs ?? 250,
+      timeoutMs: options.timeoutMs ?? 8000,
+      fetchImpl: options.fetchImpl ?? fetch,
+    });
+
+    console.info('Clinic lead delivered:', {
+      leadId,
+      source,
+      submittedAt,
+      delivery: 'webhook',
+    });
+
+    return { leadId, submittedAt };
+  }
+
+  if (requireDurableWebhook) {
+    console.error('Clinic lead rejected — LEADS_WEBHOOK_URL is not configured in production:', {
+      leadId,
+      source,
+      submittedAt,
+    });
+    throw new LeadDeliveryError(
+      'Online intake is temporarily unavailable. Please call or message the clinic on WhatsApp directly.',
+      503
+    );
+  }
+
+  // Local non-production development fallback only.
+  const leadDirectory = process.env.LEADS_FILE_DIR || path.join(process.cwd(), 'data');
   const leadFile = path.join(leadDirectory, 'leads.jsonl');
 
   await mkdir(leadDirectory, { recursive: true });
   await appendFile(leadFile, `${JSON.stringify(lead)}\n`, 'utf8');
-  console.info('Clinic lead received:', {
+  console.info('Clinic lead stored locally (dev only):', {
     leadId,
     source,
     submittedAt,
-    status: 'stored',
+    delivery: 'local-dev-file',
   });
-  await forwardLead(lead);
+
+  return { leadId, submittedAt };
 }
 
-async function forwardLead(payload: LeadPayload) {
-  const webhookUrl = process.env.LEADS_WEBHOOK_URL;
-
-  if (!webhookUrl) return;
-
-  try {
-    await fetch(webhookUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-  } catch (error) {
-    console.warn('Lead webhook failed:', error);
-  }
-}
-
-export function jsonSuccess(message = 'Request received') {
-  return NextResponse.json({ success: true, message });
+export function jsonSuccess(message = 'Request received', extra?: Record<string, unknown>) {
+  return NextResponse.json({ success: true, message, ...(extra ?? {}) });
 }
 
 export function jsonError(error: string, status = 400, errors?: Record<string, string>) {

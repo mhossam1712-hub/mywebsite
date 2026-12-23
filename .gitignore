@@ -24,6 +24,7 @@ yarn-error.log*
 .turbo/
 data/*.jsonl
 tmp/
+scripts/output/
 *.tsbuildinfo
 *.vsix
 
