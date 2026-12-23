@@ -692,14 +692,6 @@ export function createRootMetadata({
       ],
     },
     robots: INDEXABLE_ROBOTS,
-    icons: {
-      icon: [
-        { url: '/navicon.ico', type: 'image/x-icon' },
-        { url: '/favicon.ico', type: 'image/x-icon' },
-      ],
-      shortcut: '/navicon.ico',
-      apple: '/assets/images/abdalla-eye-emblem.png',
-    },
     other: {
       language: locale === 'ar' ? 'Arabic' : 'English',
       'content-language': locale,
