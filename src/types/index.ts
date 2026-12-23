@@ -132,6 +132,8 @@ export interface ApiResponse<T> {
   success: boolean;
   data?: T;
   error?: string;
+  code?: string;
+  leadId?: string;
   message?: string;
 }
 
@@ -149,5 +151,12 @@ declare global {
     dataLayer?: unknown[];
     gtag?: (...args: unknown[]) => void;
     fbq?: (...args: unknown[]) => void;
+    clarity?: (...args: unknown[]) => void;
+    __abdallaTrackersLoaded?: boolean;
+    __abdallaGtmLoaded?: boolean;
+    __abdallaGtagLoaded?: boolean;
+    __abdallaMetaLoaded?: boolean;
+    __abdallaClarityLoaded?: boolean;
+    [key: `ga-disable-${string}`]: boolean | undefined;
   }
 }

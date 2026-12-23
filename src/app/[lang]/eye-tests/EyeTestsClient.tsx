@@ -5,9 +5,11 @@ import Link from 'next/link';
 import React, { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Button } from '@/components/common/Button';
+import { CLINIC_INFO } from '@/constants';
+import { trackPhoneIntent, trackWhatsAppIntent } from '@/lib/analytics';
 import { trackWhatsAppConversion } from '@/lib/google-ads-conversion';
 import { Input } from '@/components/common/Input';
-import { whatsAppHref } from '@/lib/clinic';
+import { phoneHref, whatsAppHref } from '@/lib/clinic';
 import { classNames } from '@/utils';
 
 type EyeTestsClientProps = {
@@ -709,6 +711,13 @@ function NearVisionResultCard({
   );
 }
 
+function createEyeTestSubmissionId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `eye-test-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 export default function EyeTestsClient({ locale }: EyeTestsClientProps) {
   const isArabic = locale === 'ar';
   const nearLocale = isArabic ? 'ar' : 'en';
@@ -733,10 +742,14 @@ export default function EyeTestsClient({ locale }: EyeTestsClientProps) {
   });
   const [nearPlateSet, setNearPlateSet] = useState<NearVisionPlateSet>(() => createNearVisionPlateSet());
   const [showColorResults, setShowColorResults] = useState(false);
-  const [submitStatus, setSubmitStatus] = useState<{ type: 'success' | 'error' | null; message: string }>({
+  const [submitStatus, setSubmitStatus] = useState<{
+    type: 'success' | 'delivery_failed' | 'local_only' | null;
+    message: string;
+  }>({
     type: null,
     message: '',
   });
+  const [submissionKey, setSubmissionKey] = useState<string>(() => createEyeTestSubmissionId());
 
   const {
     register,
@@ -1006,10 +1019,18 @@ export default function EyeTestsClient({ locale }: EyeTestsClientProps) {
 
   const onSubmit = async (data: LeadFormData) => {
     setSubmitStatus({ type: null, message: '' });
+
+    const controller = new AbortController();
+    const timeout = globalThis.setTimeout(() => controller.abort(), 15000);
+
     try {
       const response = await fetch('/api/eye-test-leads', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Idempotency-Key': submissionKey,
+        },
+        signal: controller.signal,
         body: JSON.stringify({
           ...data,
           locale,
@@ -1044,19 +1065,32 @@ export default function EyeTestsClient({ locale }: EyeTestsClientProps) {
         }),
       });
 
-      if (!response.ok) {
-        throw new Error('Eye test lead request failed');
+      const body = (await response.json().catch(() => null)) as { success?: boolean } | null;
+
+      if (!response.ok || !body?.success) {
+        throw new Error('Eye test lead delivery failed');
       }
 
+      setSubmissionKey(createEyeTestSubmissionId());
       setShowColorResults(true);
       setSubmitStatus({ type: 'success', message: t.success });
     } catch {
-      setSubmitStatus({ type: 'error', message: t.error });
+      // Never gate clinical screening results or urgent warnings behind intake webhook uptime.
+      // Always reveal results truthfully while stating clearly that online delivery did not complete.
+      setShowColorResults(true);
+      setSubmitStatus({
+        type: 'delivery_failed',
+        message: isArabic
+          ? 'نتائج الفحص الأولي معروضة أدناه، لكن تعذر إرسال نسخة إلى العيادة إلكترونياً حالياً. يرجى مشاركة نتائجك معنا عبر واتساب أو الاتصال لحجز فحص طبي معاير.'
+          : 'Your screening results are shown below, but we could not deliver a copy to the clinic online right now. Please share your summary via WhatsApp or call us to book a calibrated eye exam.',
+      });
+    } finally {
+      globalThis.clearTimeout(timeout);
     }
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 md:py-12">
+    <div className="mx-auto max-w-7xl px-4 py-8 md:py-12" data-clarity-mask="true">
         <div className="grid gap-6 lg:grid-cols-[1fr_25rem]">
           <section className="overflow-hidden rounded-lg border border-white/80 bg-white shadow-elegant dark:border-cyan-900/50 dark:bg-slate-900">
             <div className="border-b border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/50">
@@ -1603,14 +1637,24 @@ export default function EyeTestsClient({ locale }: EyeTestsClientProps) {
                     })}
                     error={errors.email?.message}
                   />
-                  {submitStatus.type === 'error' && (
-                    <div className="rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-800 dark:bg-red-900/20 dark:text-red-200">
-                      {submitStatus.message}
-                    </div>
-                  )}
                   <Button type="submit" fullWidth size="lg" isLoading={isSubmitting}>
                     {t.showResults}
                   </Button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowColorResults(true);
+                      setSubmitStatus({
+                        type: 'local_only',
+                        message: isArabic
+                          ? 'نتائج الفحص الأولي معروضة أدناه على جهازك فقط (لم يتم إرسال بياناتك إلى العيادة).'
+                          : 'Your screening results are shown below on your device only (no details were sent to the clinic).',
+                      });
+                    }}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-800 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
+                  >
+                    {isArabic ? 'عرض النتائج بدون إرسال بياناتي' : 'View results without sending my details'}
+                  </button>
                 </form>
               </>
             )}
@@ -1618,6 +1662,41 @@ export default function EyeTestsClient({ locale }: EyeTestsClientProps) {
             {allTestsCompleted && showColorResults && (
               <>
                 <h2 className="text-2xl font-black text-slate-950 dark:text-white">{t.finalReportTitle}</h2>
+                {submitStatus.type && (
+                  <div
+                    role="status"
+                    className={classNames(
+                      'mt-3 mb-4 rounded-lg border p-4 text-sm leading-6',
+                      submitStatus.type === 'success'
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-100'
+                        : submitStatus.type === 'delivery_failed'
+                          ? 'border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-700 dark:bg-amber-950/35 dark:text-amber-100'
+                          : 'border-slate-200 bg-slate-50 text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+                    )}
+                  >
+                    <p className="font-semibold">{submitStatus.message}</p>
+                    {submitStatus.type === 'delivery_failed' && (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <a
+                          href={whatsappBookingHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => trackWhatsAppIntent('eye_tests_fallback')}
+                          className="inline-flex min-h-9 items-center justify-center rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-emerald-700"
+                        >
+                          {isArabic ? 'مشاركة عبر واتساب' : 'Share via WhatsApp'}
+                        </a>
+                        <a
+                          href={`tel:${phoneHref(CLINIC_INFO.phone)}`}
+                          onClick={() => trackPhoneIntent('eye_tests_fallback')}
+                          className="inline-flex min-h-9 items-center justify-center rounded-lg border border-cyan-300 bg-white px-3.5 py-1.5 text-xs font-bold text-cyan-900 transition-colors hover:bg-cyan-50 dark:border-cyan-700 dark:bg-slate-900 dark:text-cyan-100"
+                        >
+                          {isArabic ? `اتصال: ${CLINIC_INFO.phone}` : `Call ${CLINIC_INFO.phone}`}
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                )}
                 <div className="rounded-lg border-2 border-cyan-200 bg-cyan-50 p-5 text-cyan-950 shadow-sm dark:border-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-50">
                   <p className="text-sm font-black uppercase tracking-[0.12em] text-cyan-800 dark:text-cyan-200">
                     {t.finalColorTitle}

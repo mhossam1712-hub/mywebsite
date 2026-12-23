@@ -96,7 +96,6 @@ export default function AppointmentsClient({ locale, initialServiceId }: Appoint
     message: string;
     appointmentUrl?: string;
     emailFallbackUrl?: string;
-    popupBlocked?: boolean;
   }>({ type: null, message: '' });
 
   const onSubmit = (data: AppointmentFormData) => {
@@ -113,14 +112,15 @@ export default function AppointmentsClient({ locale, initialServiceId }: Appoint
       // Never send patient phone numbers, service names, or ad conversions before real booking confirmation.
       trackWhatsAppIntent('appointment_form');
 
-      const openedWindow = window.open(appointmentUrl, '_blank', 'noopener,noreferrer');
+      // Note: window.open(..., 'noopener,noreferrer') returns null in modern browsers even when the tab opens,
+      // so always keep the direct WhatsApp, Call, and Email actions prominently visible without claiming a popup block.
+      window.open(appointmentUrl, '_blank', 'noopener,noreferrer');
 
       setSubmitStatus({
         type: 'ready',
         message: t('appointment.success'),
         appointmentUrl,
         emailFallbackUrl,
-        popupBlocked: !openedWindow,
       });
       reset();
     } catch {
@@ -163,13 +163,11 @@ export default function AppointmentsClient({ locale, initialServiceId }: Appoint
                       ? 'لم يتم إرسال أو تأكيد موعدك بعد. يرجى فتح واتساب والضغط على «إرسال» ليقوم فريق العيادة بتأكيد الموعد والفرع معك.'
                       : 'Your request is not sent or confirmed yet. Open WhatsApp and press Send so our clinic team can reply and confirm your appointment.'}
                   </p>
-                  {submitStatus.popupBlocked && (
-                    <p className="mt-2 text-xs font-medium text-amber-900 dark:text-amber-200">
-                      {isArabic
-                        ? 'يبدو أن المتصفح منع فتح النافذة تلقائياً — اضغط على الزر أدناه لفتح واتساب مباشرة.'
-                        : 'Your browser blocked the automatic tab — click the button below to open WhatsApp directly.'}
-                    </p>
-                  )}
+                  <p className="mt-2 text-xs font-medium text-amber-900 dark:text-amber-200">
+                    {isArabic
+                      ? 'إذا لم يفتح واتساب تلقائياً، اضغط على الزر أدناه لفتح الرسالة الجاهزة أو تواصل معنا بالهاتف أو البريد الإلكتروني.'
+                      : 'If WhatsApp did not open automatically, use the button below to open your pre-filled message, or reach us by phone or email.'}
+                  </p>
                   <div className="mt-4 flex flex-wrap gap-3">
                     {submitStatus.appointmentUrl && (
                       <a
@@ -231,7 +229,7 @@ export default function AppointmentsClient({ locale, initialServiceId }: Appoint
             subtitle={t('appointment.form_subtitle')}
           />
           <CardBody>
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate data-clarity-mask="true">
               {submitStatus.type === 'error' && (
                 <div className="p-4 rounded-lg transition-colors duration-200 bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200">
                   {submitStatus.message}

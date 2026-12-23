@@ -22,17 +22,27 @@ type ConsentBannerProps = {
 const copy = {
   en: {
     title: 'Your privacy choices',
-    body: 'We use essential cookies to run this site. With your permission, we also use optional analytics and advertising measurement (Google Analytics, Google Ads, Meta Pixel, Vercel Analytics) to understand visits. We never share health details, medical services, or contact data with advertising platforms.',
-    acceptAll: 'Accept optional analytics & ads',
+    body: 'We use essential storage to run this site. Optional analytics (Google Analytics, Vercel Analytics) and optional advertising measurement (Google Ads, Meta Pixel) stay off until you opt in. Advertising pixels and session replay are never loaded on medical service, form, or eye-test pages, and we never share health details or contact data with ad platforms.',
     essentialOnly: 'Essential only',
+    analyticsOnly: 'Analytics only',
+    acceptAll: 'Accept analytics & ads',
     privacyLink: 'Privacy Policy',
+    currentLabel: 'Current setting:',
+    statusEssential: 'Essential only',
+    statusAnalytics: 'Analytics enabled (ads off)',
+    statusAll: 'Analytics & ads enabled',
   },
   ar: {
     title: 'خيارات الخصوصية',
-    body: 'نستخدم ملفات أساسية لتشغيل الموقع. وبموافقتك فقط، نستخدم أدوات قياس وتحليلات وإعلانات اختيارية (Google Analytics وGoogle Ads وMeta Pixel وVercel Analytics) لفهم الزيارات. لا نشارك أبداً بيانات صحية أو نوع الخدمة الطبية أو بيانات التواصل مع منصات الإعلانات.',
-    acceptAll: 'قبول التحليلات والإعلانات الاختيارية',
+    body: 'نستخدم التخزين الأساسي لتشغيل الموقع. تبقى التحليلات الاختيارية (Google Analytics وVercel Analytics) وقياس الإعلانات الاختياري (Google Ads وMeta Pixel) متوقفة حتى توافق صراحةً. لا يتم تحميل بكسلات الإعلانات أو تسجيل الجلسات على صفحات الخدمات الطبية أو النماذج أو اختبارات النظر، ولا نشارك أي بيانات صحية أو بيانات تواصل مع منصات الإعلانات.',
     essentialOnly: 'الأساسية فقط',
+    analyticsOnly: 'التحليلات فقط',
+    acceptAll: 'قبول التحليلات والإعلانات',
     privacyLink: 'سياسة الخصوصية',
+    currentLabel: 'الإعداد الحالي:',
+    statusEssential: 'الأساسية فقط',
+    statusAnalytics: 'التحليلات مفعّلة (الإعلانات متوقفة)',
+    statusAll: 'التحليلات والإعلانات مفعّلة',
   },
 } as const;
 
@@ -61,22 +71,38 @@ export function ConsentBanner({ locale }: ConsentBannerProps) {
 
   if (!visible) return null;
 
-  const choose = (allowOptional: boolean) => {
-    writeStoredConsent({ analytics: allowOptional, advertising: allowOptional });
+  const choose = (next: { analytics: boolean; advertising: boolean }) => {
     setManualOpen(false);
+    writeStoredConsent(next);
   };
+
+  const currentStatus =
+    storedConsent === null
+      ? null
+      : storedConsent.analytics && storedConsent.advertising
+        ? t.statusAll
+        : storedConsent.analytics
+          ? t.statusAnalytics
+          : t.statusEssential;
 
   return (
     <div
       role="dialog"
       aria-label={t.title}
       aria-live="polite"
-      className="fixed inset-x-3 bottom-3 z-[120] mx-auto max-w-3xl rounded-xl border border-cyan-200 bg-white/95 p-4 shadow-2xl backdrop-blur dark:border-cyan-800 dark:bg-slate-950/95 sm:bottom-5 sm:p-5"
+      className="fixed inset-x-3 bottom-3 z-[120] mx-auto max-w-4xl rounded-xl border border-cyan-200 bg-white/95 p-4 shadow-2xl backdrop-blur dark:border-cyan-800 dark:bg-slate-950/95 sm:bottom-5 sm:p-5"
       dir={isArabic ? 'rtl' : 'ltr'}
     >
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-4">
         <div className="text-sm leading-6 text-slate-700 dark:text-slate-200">
-          <p className="font-bold text-slate-950 dark:text-white">{t.title}</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-bold text-slate-950 dark:text-white">{t.title}</p>
+            {currentStatus && (
+              <span className="rounded-full bg-cyan-50 px-2.5 py-0.5 text-xs font-semibold text-cyan-900 dark:bg-cyan-950 dark:text-cyan-200">
+                {t.currentLabel} {currentStatus}
+              </span>
+            )}
+          </div>
           <p className="mt-1">
             {t.body}{' '}
             <Link
@@ -88,17 +114,24 @@ export function ConsentBanner({ locale }: ConsentBannerProps) {
             .
           </p>
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => choose(false)}
+            onClick={() => choose({ analytics: false, advertising: false })}
             className="inline-flex min-h-10 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-800 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
           >
             {t.essentialOnly}
           </button>
           <button
             type="button"
-            onClick={() => choose(true)}
+            onClick={() => choose({ analytics: true, advertising: false })}
+            className="inline-flex min-h-10 items-center justify-center rounded-lg border border-cyan-300 bg-cyan-50 px-4 py-2 text-xs font-bold text-cyan-950 transition-colors hover:bg-cyan-100 dark:border-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-100 dark:hover:bg-cyan-900"
+          >
+            {t.analyticsOnly}
+          </button>
+          <button
+            type="button"
+            onClick={() => choose({ analytics: true, advertising: true })}
             className="inline-flex min-h-10 items-center justify-center rounded-lg bg-cyan-700 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-cyan-800 dark:bg-cyan-600 dark:hover:bg-cyan-500"
           >
             {t.acceptAll}

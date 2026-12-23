@@ -1,4 +1,5 @@
 import { hasAdvertisingConsent, hasAnalyticsConsent } from '@/lib/consent';
+import { isHealthSensitiveRoute } from '@/lib/privacy-routes';
 
 export type AnalyticsEventName =
   | 'whatsapp_intent_click'
@@ -12,7 +13,7 @@ export type GenericAnalyticsParams = {
 
 // Healthcare privacy safeguard: ONLY non-sensitive, generic interaction parameters are
 // ever dispatched to analytics/advertising tools. Never send patient PII (phone, email,
-// name), selected medical services, symptoms, notes, or eye-test results.
+// name), selected medical services, symptoms, notes, eye-test results, or prefilled wa.me URLs.
 function sanitizeParams(params?: GenericAnalyticsParams): Record<string, string> {
   const clean: Record<string, string> = {};
 
@@ -34,11 +35,8 @@ function isGtmConfigured(): boolean {
 /**
  * Unified, consent-aware analytics dispatcher.
  * - Requires explicit opt-in analytics consent before queuing or sending any event.
- * - Supports both GTM (pushes plain event objects onto window.dataLayer so events
- *   are never silently dropped when GTM doesn't expose window.gtag) and direct gtag
- *   (uses window.gtag or queues onto window.dataLayer in gtag's command format so
- *   early clicks prior to script load are preserved).
- * - Never sends enhanced-conversion user_data or healthcare/service details.
+ * - Supports both GTM (pushes plain event objects onto window.dataLayer) and direct gtag.
+ * - Never sends enhanced-conversion user_data, prefilled WhatsApp URLs, or medical parameters.
  */
 export function trackCompliantEvent(
   eventName: AnalyticsEventName,
@@ -61,9 +59,15 @@ export function trackCompliantEvent(
   if (typeof window.gtag === 'function') {
     window.gtag('event', eventName, safeParams);
   } else {
-    // Queue in gtag's standard arguments-array format so gtag.js processes it on load.
     window.dataLayer.push(['event', eventName, safeParams]);
   }
+}
+
+function canFireMetaOnCurrentPage(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (!hasAdvertisingConsent()) return false;
+  if (isHealthSensitiveRoute(window.location.pathname)) return false;
+  return typeof window.fbq === 'function';
 }
 
 export function trackWhatsAppIntent(placement = 'general'): void {
@@ -72,10 +76,9 @@ export function trackWhatsAppIntent(placement = 'general'): void {
     placement,
   });
 
-  // Only fire a generic non-health Meta Contact event when advertising consent is explicitly granted.
-  // Never fire 'Lead' or Google Ads conversion before verified clinic booking/delivery.
-  if (typeof window !== 'undefined' && hasAdvertisingConsent() && typeof window.fbq === 'function') {
-    window.fbq('track', 'Contact');
+  // Never fire advertising pixels on health-sensitive routes (forms, eye-tests, medical services).
+  if (canFireMetaOnCurrentPage()) {
+    window.fbq?.('track', 'Contact');
   }
 }
 
@@ -85,8 +88,8 @@ export function trackPhoneIntent(placement = 'general'): void {
     placement,
   });
 
-  if (typeof window !== 'undefined' && hasAdvertisingConsent() && typeof window.fbq === 'function') {
-    window.fbq('track', 'Contact');
+  if (canFireMetaOnCurrentPage()) {
+    window.fbq?.('track', 'Contact');
   }
 }
 

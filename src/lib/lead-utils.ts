@@ -186,17 +186,44 @@ export function hasHoneypotValue(payload: LeadPayload) {
   return honeypotFields.some((field) => requiredString(payload[field]));
 }
 
+const IDEMPOTENCY_KEY_PATTERN = /^[a-zA-Z0-9_-]{12,64}$/;
+const DEDUP_TTL_MS = 15 * 60 * 1000;
+const recentDeliveredLeads = new Map<
+  string,
+  { leadId: string; submittedAt: string; expiresAt: number }
+>();
+
+export type LeadErrorCode =
+  | 'BAD_REQUEST'
+  | 'PAYLOAD_TOO_LARGE'
+  | 'VALIDATION_ERROR'
+  | 'RATE_LIMITED'
+  | 'SERVICE_UNAVAILABLE'
+  | 'DELIVERY_FAILED'
+  | 'INTERNAL_ERROR';
+
+export function readIdempotencyKey(request: NextRequest): string | undefined {
+  const raw = request.headers.get('x-idempotency-key')?.trim();
+  if (!raw || !IDEMPOTENCY_KEY_PATTERN.test(raw)) {
+    return undefined;
+  }
+  return raw;
+}
+
 export class LeadDeliveryError extends Error {
   readonly status: number;
+  readonly code: LeadErrorCode;
 
-  constructor(message: string, status = 502) {
+  constructor(message: string, status = 502, code: LeadErrorCode = 'DELIVERY_FAILED') {
     super(message);
     this.name = 'LeadDeliveryError';
     this.status = status;
+    this.code = code;
   }
 }
 
 export interface SaveLeadOptions {
+  idempotencyKey?: string;
   webhookUrl?: string;
   webhookSecret?: string;
   requireDurableWebhook?: boolean;
@@ -216,6 +243,51 @@ function isProductionRuntime(): boolean {
 
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function pruneDedupCache(now: number) {
+  for (const [key, entry] of recentDeliveredLeads) {
+    if (entry.expiresAt <= now) {
+      recentDeliveredLeads.delete(key);
+    }
+  }
+}
+
+async function verifyWebhookAcceptance(response: Response): Promise<{ accepted: boolean; reason?: string; retryable: boolean }> {
+  if (!response.ok) {
+    const retryable = response.status >= 500 || response.status === 429;
+    return {
+      accepted: false,
+      reason: `Webhook returned HTTP ${response.status}`,
+      retryable,
+    };
+  }
+
+  // Catch 2xx responses carrying an explicit application-level failure body.
+  const contentType = response.headers.get('content-type') ?? '';
+  if (contentType.includes('application/json')) {
+    try {
+      const body = (await response.json()) as Record<string, unknown> | null;
+      if (body && typeof body === 'object') {
+        if (body.ok === false || body.success === false) {
+          return {
+            accepted: false,
+            reason: 'Webhook returned 2xx with application-level failure',
+            retryable: false,
+          };
+        }
+      }
+    } catch {
+      // Non-parseable JSON on 2xx — treat as delivery uncertainty rather than silent drop.
+      return {
+        accepted: false,
+        reason: 'Webhook returned invalid JSON body',
+        retryable: true,
+      };
+    }
+  }
+
+  return { accepted: true, retryable: false };
 }
 
 async function forwardLeadWithRetry(
@@ -252,14 +324,13 @@ async function forwardLeadWithRetry(
         signal: AbortSignal.timeout(timeoutMs),
       });
 
-      if (response.ok) {
+      const verdict = await verifyWebhookAcceptance(response);
+      if (verdict.accepted) {
         return;
       }
 
-      lastError = `Webhook returned HTTP ${response.status}`;
-
-      // Do not retry permanent 4xx client errors (except 429 rate-limit).
-      if (response.status >= 400 && response.status < 500 && response.status !== 429) {
+      lastError = verdict.reason ?? lastError;
+      if (!verdict.retryable) {
         break;
       }
     } catch (error) {
@@ -279,24 +350,46 @@ async function forwardLeadWithRetry(
 
   throw new LeadDeliveryError(
     'We could not deliver your request right now. Please call or message the clinic on WhatsApp directly.',
-    502
+    502,
+    'DELIVERY_FAILED'
   );
 }
 
 /**
  * Persists/forwards a whitelisted lead payload durably.
+ * - Worst-case server retry budget defaults to 2 attempts × 5s + 400ms backoff (~10.4s),
+ *   strictly bounded below the 15s browser client timeout so UI state matches durable outcome.
+ * - Honors a validated client-supplied X-Idempotency-Key across user retries and deduplicates
+ *   repeated deliveries of the same submission key.
  * - System metadata (id, source, submittedAt) is always written last and cannot be overwritten.
- * - In production (or whenever LEADS_WEBHOOK_URL is configured), delivery MUST receive a 2xx
- *   acceptance from the durable webhook; missing configuration or non-2xx/network failure throws
- *   LeadDeliveryError instead of silently returning 200.
  * - Never logs patient PII or health details.
  */
 export async function saveLead(
   source: string,
   whitelistedPayload: LeadPayload,
   options: SaveLeadOptions = {}
-): Promise<{ leadId: string; submittedAt: string }> {
-  const leadId = randomUUID();
+): Promise<{ leadId: string; submittedAt: string; deduplicated?: boolean }> {
+  const now = Date.now();
+  pruneDedupCache(now);
+
+  const validClientKey =
+    options.idempotencyKey && IDEMPOTENCY_KEY_PATTERN.test(options.idempotencyKey)
+      ? options.idempotencyKey
+      : undefined;
+  const dedupKey = validClientKey ? `${source}:${validClientKey}` : undefined;
+
+  if (dedupKey) {
+    const existing = recentDeliveredLeads.get(dedupKey);
+    if (existing && existing.expiresAt > now) {
+      return {
+        leadId: existing.leadId,
+        submittedAt: existing.submittedAt,
+        deduplicated: true,
+      };
+    }
+  }
+
+  const leadId = validClientKey ?? randomUUID();
   const submittedAt = new Date().toISOString();
 
   // Strip any system keys defensively and assign server-generated metadata last.
@@ -323,11 +416,19 @@ export async function saveLead(
     await forwardLeadWithRetry(lead, leadId, source, {
       webhookUrl,
       webhookSecret,
-      maxAttempts: options.maxAttempts ?? 3,
-      baseBackoffMs: options.baseBackoffMs ?? 250,
-      timeoutMs: options.timeoutMs ?? 8000,
+      maxAttempts: options.maxAttempts ?? 2,
+      baseBackoffMs: options.baseBackoffMs ?? 400,
+      timeoutMs: options.timeoutMs ?? 5000,
       fetchImpl: options.fetchImpl ?? fetch,
     });
+
+    if (dedupKey) {
+      recentDeliveredLeads.set(dedupKey, {
+        leadId,
+        submittedAt,
+        expiresAt: now + DEDUP_TTL_MS,
+      });
+    }
 
     console.info('Clinic lead delivered:', {
       leadId,
@@ -347,7 +448,8 @@ export async function saveLead(
     });
     throw new LeadDeliveryError(
       'Online intake is temporarily unavailable. Please call or message the clinic on WhatsApp directly.',
-      503
+      503,
+      'SERVICE_UNAVAILABLE'
     );
   }
 
@@ -357,6 +459,15 @@ export async function saveLead(
 
   await mkdir(leadDirectory, { recursive: true });
   await appendFile(leadFile, `${JSON.stringify(lead)}\n`, 'utf8');
+
+  if (dedupKey) {
+    recentDeliveredLeads.set(dedupKey, {
+      leadId,
+      submittedAt,
+      expiresAt: now + DEDUP_TTL_MS,
+    });
+  }
+
   console.info('Clinic lead stored locally (dev only):', {
     leadId,
     source,
@@ -371,11 +482,17 @@ export function jsonSuccess(message = 'Request received', extra?: Record<string,
   return NextResponse.json({ success: true, message, ...(extra ?? {}) });
 }
 
-export function jsonError(error: string, status = 400, errors?: Record<string, string>) {
+export function jsonError(
+  error: string,
+  status = 400,
+  errors?: Record<string, string>,
+  code?: LeadErrorCode
+) {
   return NextResponse.json(
     {
       success: false,
       error,
+      ...(code ? { code } : {}),
       ...(errors ? { errors } : {}),
     },
     { status }
@@ -383,5 +500,5 @@ export function jsonError(error: string, status = 400, errors?: Record<string, s
 }
 
 export function jsonValidationError(errors: Record<string, string>) {
-  return jsonError('Validation failed', 400, errors);
+  return jsonError('Validation failed', 400, errors, 'VALIDATION_ERROR');
 }

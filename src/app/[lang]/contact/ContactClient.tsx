@@ -37,6 +37,13 @@ interface ContactFormData {
   preferredContact: 'email' | 'phone';
 }
 
+function createSubmissionId(prefix: string): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 export default function ContactClient({ locale }: ContactClientProps) {
   const t = useTranslations();
   const isArabic = locale === 'ar';
@@ -50,17 +57,50 @@ export default function ContactClient({ locale }: ContactClientProps) {
     type: 'success' | 'error' | null;
     message: string;
   }>({ type: null, message: '' });
+  // Stable per-submission idempotency key preserved across user retries, rotated only after confirmed 200.
+  const [submissionKey, setSubmissionKey] = useState<string>(() => createSubmissionId('contact'));
   const whatsappUrl = whatsAppHref();
   const serviceLinks = getDedicatedServiceLinks(locale);
   const serviceHeading = serviceLinksHeading(locale);
   const learnMoreLabel = serviceLearnMoreLabel(locale);
   const serviceDetails = serviceDetailsLabel(locale);
 
+  const localizeContactError = (code?: string) => {
+    if (isArabic) {
+      switch (code) {
+        case 'RATE_LIMITED':
+          return 'تم إرسال عدة محاولات متتالية. يرجى الانتظار قليلاً أو التواصل معنا مباشرة عبر الهاتف أو واتساب.';
+        case 'VALIDATION_ERROR':
+          return 'يرجى التحقق من صحة الحقول المدخلة والمحاولة مرة أخرى.';
+        case 'TIMEOUT':
+          return 'استغرق الإرسال وقتاً أطول من المعتاد. يمكنك المحاولة مرة أخرى بأمان أو التواصل معنا مباشرة عبر الهاتف أو واتساب.';
+        case 'SERVICE_UNAVAILABLE':
+        case 'DELIVERY_FAILED':
+        default:
+          return 'تعذر إرسال رسالتك عبر النموذج حالياً. يرجى التواصل معنا مباشرة عبر واتساب أو الهاتف أو البريد الإلكتروني أدناه.';
+      }
+    }
+
+    switch (code) {
+      case 'RATE_LIMITED':
+        return 'Too many requests were sent recently. Please wait a few minutes or contact the clinic directly by phone or WhatsApp.';
+      case 'VALIDATION_ERROR':
+        return 'Please check the highlighted form fields and try again.';
+      case 'TIMEOUT':
+        return 'The request took too long to complete. You can safely retry or contact the clinic directly by phone or WhatsApp below.';
+      case 'SERVICE_UNAVAILABLE':
+      case 'DELIVERY_FAILED':
+      default:
+        return 'We could not deliver your message online right now. Please reach our clinic directly via WhatsApp, phone, or email below.';
+    }
+  };
+
   const onSubmit = async (data: ContactFormData) => {
     setSubmitStatus({ type: null, message: '' });
-    const response = await contactService.sendContactForm(data);
+    const response = await contactService.sendContactForm(data, submissionKey);
 
     if (response.success) {
+      setSubmissionKey(createSubmissionId('contact'));
       trackContactInquirySubmitted();
       setSubmitStatus({
         type: 'success',
@@ -70,7 +110,7 @@ export default function ContactClient({ locale }: ContactClientProps) {
     } else {
       setSubmitStatus({
         type: 'error',
-        message: response.error || t('contact.error'),
+        message: localizeContactError(response.code),
       });
     }
   };
@@ -210,16 +250,43 @@ export default function ContactClient({ locale }: ContactClientProps) {
           <Card>
             <CardHeader title={t('contact.form_title')} />
             <CardBody>
-              <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+              <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" data-clarity-mask="true">
                 {submitStatus.type && (
                   <div
+                    role="alert"
                     className={`p-4 rounded-lg transition-colors duration-200 ${
                       submitStatus.type === 'success'
                         ? 'bg-green-50 dark:bg-green-900/20 text-green-800 dark:text-green-200'
-                        : 'bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-200'
+                        : 'border border-red-200 bg-red-50 dark:border-red-900/60 dark:bg-red-900/20 text-red-900 dark:text-red-100'
                     }`}
                   >
-                    {submitStatus.message}
+                    <p className="font-semibold">{submitStatus.message}</p>
+                    {submitStatus.type === 'error' && (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <a
+                          href={whatsappUrl ?? `mailto:${CLINIC_INFO.email}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => trackWhatsAppIntent('contact_error_fallback')}
+                          className="inline-flex min-h-9 items-center justify-center rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-emerald-700"
+                        >
+                          {isArabic ? 'تواصل عبر واتساب' : 'Message on WhatsApp'}
+                        </a>
+                        <a
+                          href={`tel:${phoneHref(CLINIC_INFO.phone)}`}
+                          onClick={() => trackPhoneIntent('contact_error_fallback')}
+                          className="inline-flex min-h-9 items-center justify-center rounded-lg border border-cyan-300 bg-white px-3.5 py-1.5 text-xs font-bold text-cyan-900 transition-colors hover:bg-cyan-50 dark:border-cyan-700 dark:bg-slate-900 dark:text-cyan-100"
+                        >
+                          {isArabic ? `اتصال: ${CLINIC_INFO.phone}` : `Call ${CLINIC_INFO.phone}`}
+                        </a>
+                        <a
+                          href={`mailto:${CLINIC_INFO.email}`}
+                          className="inline-flex min-h-9 items-center justify-center rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-800 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                        >
+                          {isArabic ? 'إرسال بريد إلكتروني' : 'Email Clinic'}
+                        </a>
+                      </div>
+                    )}
                   </div>
                 )}
 

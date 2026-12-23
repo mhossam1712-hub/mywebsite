@@ -21,6 +21,8 @@ import {
   isBlogAdminConfigured,
   isBlogAuthoringEnabled,
 } from '@/lib/blog-admin-auth';
+import { syncVendorConsentState } from '@/lib/consent';
+import { isHealthSensitiveRoute, sanitizeAnalyticsPath } from '@/lib/privacy-routes';
 import { sectionText } from '@/utils/localized-content';
 
 let passed = 0;
@@ -478,6 +480,270 @@ async function run() {
   await test('H7: zero fabricated sample testimonials in localized-content', () => {
     assert.equal(sectionText.testimonials.en.length, 0);
     assert.equal(sectionText.testimonials.ar.length, 0);
+  });
+
+  // ── R2-01: Vendor consent grant, update, revoke, cookie clear & reload ────
+  await test('R2-01: syncVendorConsentState enforces grant/update/revoke, clears cookies, flushes dataLayer, and reloads active trackers', () => {
+    const gtagCalls: unknown[][] = [];
+    const fbqCalls: unknown[][] = [];
+    const clarityCalls: unknown[][] = [];
+    const cookieWrites: string[] = [];
+    let reloadCount = 0;
+
+    const fakeWindow: Record<string, unknown> = {
+      dataLayer: [{ existing: true }],
+      gtag: (...args: unknown[]) => gtagCalls.push(args),
+      fbq: (...args: unknown[]) => fbqCalls.push(args),
+      clarity: (...args: unknown[]) => clarityCalls.push(args),
+      __abdallaTrackersLoaded: true,
+      location: {
+        hostname: 'abdallaeyeclinic.com',
+        reload: () => {
+          reloadCount += 1;
+        },
+      },
+    };
+    const fakeDocument = {
+      get cookie() {
+        return '_ga=GA1.1.123; _fbp=fb.1.456; theme=dark';
+      },
+      set cookie(val: string) {
+        cookieWrites.push(val);
+      },
+    };
+
+    const prevWindow = (globalThis as Record<string, unknown>).window;
+    const prevDocument = (globalThis as Record<string, unknown>).document;
+    (globalThis as Record<string, unknown>).window = fakeWindow;
+    (globalThis as Record<string, unknown>).document = fakeDocument;
+
+    try {
+      // Grant analytics only (ads denied) -> no reload
+      syncVendorConsentState({ analytics: true, advertising: false }, null);
+      assert.equal(fakeWindow['ga-disable-G-93E9P6WSJT'], false);
+      assert.equal(fakeWindow['ga-disable-AW-18201356226'], true);
+      assert.deepEqual(fbqCalls.at(-1), ['consent', 'revoke']);
+      assert.deepEqual(clarityCalls.at(-1), ['consent', true]);
+      assert.equal(reloadCount, 0);
+
+      // Revoke analytics after active session -> kill-switch, vendor revoke, cookie clear, dataLayer flush, reload
+      syncVendorConsentState(
+        { analytics: false, advertising: false },
+        { analytics: true, advertising: false, updatedAt: '' }
+      );
+      assert.equal(fakeWindow['ga-disable-G-93E9P6WSJT'], true);
+      assert.deepEqual(gtagCalls.at(-1)?.[0], 'consent');
+      assert.deepEqual(gtagCalls.at(-1)?.[1], 'update');
+      assert.deepEqual(gtagCalls.at(-1)?.[2], {
+        analytics_storage: 'denied',
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+      });
+      assert.deepEqual(clarityCalls.at(-1), ['consent', false]);
+      assert.equal((fakeWindow.dataLayer as unknown[]).length, 0);
+      assert.equal(cookieWrites.some((c) => c.startsWith('_ga=; Max-Age=0')), true);
+      assert.equal(cookieWrites.some((c) => c.startsWith('_fbp=; Max-Age=0')), true);
+      assert.equal(cookieWrites.some((c) => c.startsWith('theme=')), false);
+      assert.equal(reloadCount, 1);
+    } finally {
+      if (prevWindow === undefined) delete (globalThis as Record<string, unknown>).window;
+      else (globalThis as Record<string, unknown>).window = prevWindow;
+      if (prevDocument === undefined) delete (globalThis as Record<string, unknown>).document;
+      else (globalThis as Record<string, unknown>).document = prevDocument;
+    }
+  });
+
+  // ── R2-02: Health-sensitive route exclusion & sanitized paths ─────────────
+  await test('R2-02: health-sensitive routes are classified and sanitized accurately', () => {
+    for (const sensitive of [
+      '/en/appointments',
+      '/ar/appointments?serviceId=service-2',
+      '/en/contact',
+      '/ar/eye-tests',
+      '/en/services/lasik',
+      '/ar/services/cataract-surgery',
+      '/en/blog/glaucoma-awareness',
+      '/ar/international-patients',
+      '/en/dashboard',
+    ]) {
+      assert.equal(isHealthSensitiveRoute(sensitive), true, `Expected sensitive: ${sensitive}`);
+    }
+
+    for (const general of ['/en', '/ar', '/en/about', '/en/doctors', '/ar/branches', '/en/faqs']) {
+      assert.equal(isHealthSensitiveRoute(general), false, `Expected non-sensitive: ${general}`);
+    }
+
+    assert.equal(sanitizeAnalyticsPath('/en/appointments?serviceId=service-2'), '/en/clinic-page');
+    assert.equal(sanitizeAnalyticsPath('/ar/services/lasik'), '/ar/clinic-page');
+    assert.equal(sanitizeAnalyticsPath('/en/about?utm_source=test'), '/en/about');
+  });
+
+  // ── R2-03: Timeout alignment, 2xx app-failure detection, idempotent dedup ─
+  await test('R2-03: saveLead rejects 2xx application-level failure and deduplicates repeated client X-Idempotency-Key', async () => {
+    // 2xx with { ok: false } must be rejected as 502 DELIVERY_FAILED
+    await assert.rejects(
+      () =>
+        saveLead(
+          '/api/contact',
+          { name: 'Test User', email: 'test@example.com', phone: '+201000000000' },
+          {
+            webhookUrl: 'https://leads.invalid/hook',
+            maxAttempts: 2,
+            baseBackoffMs: 1,
+            fetchImpl: async () =>
+              new Response(JSON.stringify({ ok: false, error: 'DB down' }), {
+                status: 200,
+                headers: { 'content-type': 'application/json' },
+              }),
+          }
+        ),
+      (err: unknown) => err instanceof LeadDeliveryError && err.status === 502 && err.code === 'DELIVERY_FAILED'
+    );
+
+    // Same X-Idempotency-Key submitted twice -> webhook called only once
+    let webhookHits = 0;
+    const key = 'submission-idemp-key-0001';
+    const okFetch: typeof fetch = async () => {
+      webhookHits += 1;
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    };
+
+    const first = await saveLead(
+      '/api/contact',
+      { name: 'Repeat User' },
+      { idempotencyKey: key, webhookUrl: 'https://leads.invalid/hook', fetchImpl: okFetch }
+    );
+    const second = await saveLead(
+      '/api/contact',
+      { name: 'Repeat User' },
+      { idempotencyKey: key, webhookUrl: 'https://leads.invalid/hook', fetchImpl: okFetch }
+    );
+
+    assert.equal(webhookHits, 1, 'Duplicate idempotency key should not trigger a second webhook delivery');
+    assert.equal(first.leadId, key);
+    assert.equal(second.leadId, key);
+    assert.equal(second.deduplicated, true);
+
+    // Client timeout (15s) > server worst-case retry budget (2 * 5s + 400ms = 10.4s)
+    const apiSource = readFileSync('src/services/api.ts', 'utf8');
+    assert.match(apiSource, /REQUEST_TIMEOUT_MS\s*=\s*15000/);
+  });
+
+  // ── R2-04: Full 5-test + 12 near-vision/completion contract preserved ─────
+  await test('R2-04: /api/eye-test-leads preserves all 12 near-vision/completion fields, strips unknown keys, and rejects invalid values', async () => {
+    const prevWebhook = process.env.LEADS_WEBHOOK_URL;
+    const prevFetch = globalThis.fetch;
+    let captured: Record<string, unknown> | null = null;
+
+    try {
+      process.env.LEADS_WEBHOOK_URL = 'https://leads.invalid/eye-test';
+      globalThis.fetch = (async (_url, init) => {
+        captured = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        return new Response(JSON.stringify({ ok: true }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }) as typeof fetch;
+
+      const fullPayload = {
+        id: 'spoofed-id',
+        source: '/evil',
+        unapprovedExtraField: 'drop-me',
+        name: 'Patient Four',
+        email: 'patient4@example.com',
+        phone: '+201276637774',
+        locale: 'ar',
+        colorScore: 10,
+        totalIshiharaScore: 12,
+        colorResultCategory: 'normal',
+        deficiencyPattern: 'no clear pattern',
+        summary: 'Summary text',
+        ishiharaAnswers: { '1': '12', '2': '8' },
+        amslerEye: 'both',
+        amslerFindings: ['straight'],
+        amslerScore: 5,
+        amslerInterpretation: 'Reassuring',
+        contrast: 'veryLow',
+        contrastScore: 4,
+        contrastInterpretation: 'Excellent',
+        symptoms: ['dryness'],
+        symptomsReviewed: true,
+        symptomRiskScore: 10,
+        symptomsInterpretation: 'Mild',
+        nearAnswers: { left: { '1': ['ح', 'د'] }, right: { '1': ['ر', 'س'] } },
+        nearCompletedEyes: { left: true, right: true },
+        nearPlateSet: {
+          left: { en: { '1': ['C', 'D'] }, ar: { '1': ['ح', 'د'] } },
+          right: { en: { '1': ['H', 'K'] }, ar: { '1': ['ر', 'س'] } },
+        },
+        nearLeftScore: 6,
+        nearRightScore: 5,
+        nearLeftScoreText: 'N5',
+        nearRightScoreText: 'N6',
+        nearLeftCategory: 'good',
+        nearRightCategory: 'mild',
+        nearInterpretation: 'Near screening interpretation',
+        allTestsCompleted: true,
+      };
+
+      const req = new NextRequest('https://abdallaeyeclinic.com/api/eye-test-leads', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-idempotency-key': 'eye-test-contract-key-01',
+          'x-forwarded-for': '198.51.100.30',
+        },
+        body: JSON.stringify(fullPayload),
+      });
+
+      const res = await eyeTestPost(req);
+      assert.equal(res.status, 200);
+      assert.ok(captured);
+      const body = captured as Record<string, unknown>;
+
+      // All 12 near-vision & completion fields preserved intact
+      assert.deepEqual(body.nearAnswers, fullPayload.nearAnswers);
+      assert.deepEqual(body.nearCompletedEyes, fullPayload.nearCompletedEyes);
+      assert.deepEqual(body.nearPlateSet, fullPayload.nearPlateSet);
+      assert.equal(body.nearLeftScore, 6);
+      assert.equal(body.nearRightScore, 5);
+      assert.equal(body.nearLeftScoreText, 'N5');
+      assert.equal(body.nearRightScoreText, 'N6');
+      assert.equal(body.nearLeftCategory, 'good');
+      assert.equal(body.nearRightCategory, 'mild');
+      assert.equal(body.nearInterpretation, 'Near screening interpretation');
+      assert.equal(body.symptomsReviewed, true);
+      assert.equal(body.allTestsCompleted, true);
+
+      // Spoofed/unknown keys excluded and server metadata preserved
+      assert.equal('unapprovedExtraField' in body, false);
+      assert.equal(body.id, 'eye-test-contract-key-01');
+      assert.equal(body.source, '/api/eye-test-leads');
+
+      // Invalid nearLeftCategory -> 400
+      const badReq = new NextRequest('https://abdallaeyeclinic.com/api/eye-test-leads', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-forwarded-for': '198.51.100.31' },
+        body: JSON.stringify({ ...fullPayload, nearLeftCategory: 'invalid-cat' }),
+      });
+      const badRes = await eyeTestPost(badReq);
+      assert.equal(badRes.status, 400);
+    } finally {
+      globalThis.fetch = prevFetch;
+      if (prevWebhook === undefined) delete process.env.LEADS_WEBHOOK_URL;
+      else process.env.LEADS_WEBHOOK_URL = prevWebhook;
+    }
+  });
+
+  // ── R2-05: Eye-test screening results decoupled from webhook uptime ───────
+  await test('R2-05: EyeTestsClient unlocks results even on intake failure and allows local-only viewing', () => {
+    const src = readFileSync('src/app/[lang]/eye-tests/EyeTestsClient.tsx', 'utf8');
+    assert.match(src, /catch\s*\{[\s\S]*?setShowColorResults\(true\)[\s\S]*?type:\s*'delivery_failed'/);
+    assert.match(src, /type:\s*'local_only'/);
   });
 
   console.log(`\nAll ${passed} regression tests passed.`);

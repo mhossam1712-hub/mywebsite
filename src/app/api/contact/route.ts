@@ -6,6 +6,7 @@ import {
   jsonError,
   jsonSuccess,
   jsonValidationError,
+  readIdempotencyKey,
   readLeadPayload,
   saveLead,
   validateLeadIdentity,
@@ -17,13 +18,13 @@ export async function POST(request: NextRequest) {
   const source = '/api/contact';
 
   if (isRateLimited(request, source)) {
-    return jsonError('Too many requests', 429);
+    return jsonError('Too many requests', 429, undefined, 'RATE_LIMITED');
   }
 
   const { payload, response } = await readLeadPayload(request);
 
   if (response) return response;
-  if (!payload) return jsonError('Invalid request body', 400);
+  if (!payload) return jsonError('Invalid request body', 400, undefined, 'BAD_REQUEST');
 
   if (hasHoneypotValue(payload)) {
     return jsonSuccess('Contact request received');
@@ -61,12 +62,18 @@ export async function POST(request: NextRequest) {
   };
 
   try {
-    const { leadId } = await saveLead(source, whitelistedLead);
+    const idempotencyKey = readIdempotencyKey(request);
+    const { leadId } = await saveLead(source, whitelistedLead, { idempotencyKey });
     return jsonSuccess('Contact request received', { leadId });
   } catch (error) {
     if (error instanceof LeadDeliveryError) {
-      return jsonError(error.message, error.status);
+      return jsonError(error.message, error.status, undefined, error.code);
     }
-    return jsonError('Could not process your request. Please call or WhatsApp the clinic directly.', 500);
+    return jsonError(
+      'Could not process your request. Please call or WhatsApp the clinic directly.',
+      500,
+      undefined,
+      'INTERNAL_ERROR'
+    );
   }
 }
