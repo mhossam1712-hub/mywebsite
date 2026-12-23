@@ -31,6 +31,19 @@ function oldBrokenUrlRedirects() {
   return [
     { source: '/Contact', destination: '/en/contact', statusCode: 301 },
     { source: '/FAQs', destination: '/en/faqs', statusCode: 301 },
+    {
+      source: '/services',
+      has: [
+        {
+          type: 'header',
+          key: 'accept-language',
+          value: '^ar(?:-|,|;|$).*',
+        },
+      ],
+      destination: '/ar/services',
+      statusCode: 301,
+    },
+    { source: '/services', destination: '/en/services', statusCode: 301 },
   ];
 }
 

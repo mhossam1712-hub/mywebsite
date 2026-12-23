@@ -193,6 +193,8 @@ export async function GET(request: NextRequest) {
       ? 'no-store'
       : 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400'
   );
+  // Keep OG images fetchable for social cards without indexing them as web pages.
+  response.headers.set('X-Robots-Tag', 'noindex, nofollow');
 
   return response;
 }
